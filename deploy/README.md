@@ -93,5 +93,8 @@ recovery, instead of going spelunking in `/var/lib/docker/volumes`.
 - **Barcode scanning returns HTTP 500 offline.** It fails immediately rather than
   hanging, so it does not block the UI, but the error is unfriendly. The feature needs
   the internet by design; the lookup APIs are deliberately left unconfigured.
-- **`task ui:check` reports 11 TypeScript errors** inherited from upstream v0.26.2. Not
-  ours, deliberately not fixed — fixing them would conflict on every upstream merge.
+- **`task ui:check` fails on inherited upstream code.** Upstream's own gating CI has
+  been red on typecheck across recent PRs (one run: 196 errors), mostly fallout from
+  their item→entity refactor. Not ours, and deliberately not fixed — it would conflict
+  on every upstream merge. Type errors do not affect the built app: `nuxt generate`
+  strips types without checking them.

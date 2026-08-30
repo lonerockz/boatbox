@@ -56,7 +56,26 @@ task ui:check     # typecheck
 task ui:fix       # prettier + eslint
 ```
 
-**Known baseline:** `task ui:check` reports **11 pre-existing TypeScript errors** carried
-from upstream v0.26.2 (`pages/template/[id].vue`, `pages/templates.vue`,
-`plugins/i18n.ts`). Do not fix them — the churn conflicts on every upstream merge. The
-gate is **no NEW errors**: count them and compare against 11.
+**`task ui:check` fails on upstream code, and always has.** Upstream's typecheck is
+broadly red — their own gating CI has been failing on it across recent PRs (one run:
+196 errors), mostly fallout from the item→entity refactor. This is not something you
+broke.
+
+**Measure the count, don't trust a number written here** — it moves with every upstream
+merge:
+
+```bash
+task ui:check 2>&1 | grep -c "error TS"
+```
+
+Count the **full** output — don't pipe the run through `tail`/`head` first. A truncated
+log yields a plausible-looking small number, which is exactly how a wrong baseline got
+written down here once already.
+
+Take that count before your change and after; the gate is **no new errors in files you
+touched**. Compare error file paths, not just totals, since upstream churn moves the
+total on its own.
+
+Do not fix upstream's errors. It conflicts on every merge, and some are real latent bugs
+(a boolean flowing where an object is expected, for instance) whose correct fix needs
+context we do not have — silencing one with a cast would hide it.

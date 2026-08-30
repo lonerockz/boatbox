@@ -81,11 +81,30 @@ covers everything in the config that reaches the network.
 
 ## Known baseline
 
-`task ui:check` fails with **11 pre-existing TypeScript errors** at v0.26.2, all
-upstream's (`pages/template/[id].vue`, `pages/templates.vue`, `plugins/i18n.ts`). Do not
-fix these — the churn would conflict on every merge. The gate is **no NEW errors**, so
-count them and compare. If upstream fixes them, the count should drop; investigate if it
-rises.
+`task ui:check` fails on upstream code, and has for a long time. Upstream's own CI runs
+`pnpm run typecheck` as a gating step on every PR touching `frontend/**`, and it has been
+red across recent PRs — one run carried 196 errors, largely fallout from the item→entity
+refactor (`Property 'location' does not exist on type 'EntitySummary'`, `Cannot find name
+'ItemSummary'`). They merge through it knowingly.
+
+**Do not hardcode a baseline count — measure it.** The number moves with every upstream
+merge, so a fixed figure rots into folklore:
+
+```bash
+task ui:check 2>&1 | grep -c "error TS"
+```
+
+Count the **full** output — don't pipe the run through `tail`/`head` first. A truncated
+log yields a plausible-looking small number, which is exactly how a wrong baseline got
+written down here once already.
+
+Run that on `boat` **before** you start the merge, and again **after**. Don't check out
+paths mid-merge to compare — it muddies the working tree while conflicts are open.
+
+The gate is **no new errors attributable to our changes**. A count that rises after a
+merge is upstream's churn, not necessarily ours — diff the error *file paths* to tell
+which. Do not fix upstream's errors: it conflicts on every merge, and some of them are
+real latent bugs whose correct fix needs context we do not have.
 
 ## Report back
 
