@@ -147,6 +147,13 @@ func run(cfg *config.Config) error {
 		}
 	}(c)
 
+	// boatbox: crew/task domain. Runs after the inventory migrator above,
+	// because our tables carry a foreign key to the `groups` table it creates.
+	boatDB, err := setupBoatDomain(c, cfg, sqlDialect)
+	if err != nil {
+		return err
+	}
+
 	collectFuncs, err := loadCurrencies(cfg)
 	if err != nil {
 		return err
@@ -162,6 +169,7 @@ func run(cfg *config.Config) error {
 
 	app.bus = eventbus.New()
 	app.db = c
+	app.boatDB = boatDB // boatbox
 	app.repos = repo.New(c, app.bus, cfg.Storage, cfg.Database.PubSubConnString, cfg.Thumbnail)
 
 	// Attachment-key escaping in fileblob only flattens paths on Windows

@@ -96,6 +96,42 @@ and non-blocking.
 Before opening a PR or declaring work done: `task go:test`, `task go:lint`, `task ui:check`.
 Backend tests must not require network access.
 
+**`task go:lint` rewrites files.** Upstream's `backend/.golangci.yml` sets `fix: true` with
+a `gofmt` formatter, and parts of the upstream tree are not gofmt-clean. Linting a package
+that contains upstream files will reformat them, producing churn that conflicts on every
+merge. After linting, check `git status` and revert anything you did not mean to touch:
+
+```bash
+golangci-lint run ./internal/boat/...        # our packages
+git status --porcelain | grep '^ M'          # did it touch anything else?
+```
+
+## The crew/task domain
+
+Boatbox's own domain (tasks, qualifications, work lists, watch rotas) lives in a
+**separate ent package** at `backend/internal/boat/`, with its own goose migrations
+tracked in a separate version table (`boat_db_version`).
+
+This is not incidental structure — it is what keeps the soft fork viable. Adding tables to
+upstream's ent package would regenerate ~22,500 lines of shared code, and upstream applies
+`goose.Up` without `WithAllowMissing()`, so a shared migration sequence breaks the moment
+upstream ships a migration timestamped before one of ours.
+
+Two rules follow:
+
+- **Never add a Boatbox table to `backend/internal/data/ent/schema/`.** It goes in
+  `backend/internal/boat/ent/schema/`.
+- **Use `goose.NewProvider`, never the package-level `goose.Up`,** for our migrations.
+  goose keeps a process-global registry of Go migrations that upstream registers into;
+  a global `goose.Up` will try to replay upstream's Go migrations against our sequence.
+  `WithDisableGlobalRegistry(true)` is what prevents that. See
+  `backend/internal/boat/migrations/migrations.go`.
+
+Both ent clients run on one `*sql.DB` (`backend/app/api/boat.go`), so both domains share a
+single database file — which is why `deploy/backup.sh` covers the crew domain unchanged.
+Cross-domain references (`user_id`, `group_id`, `entity_id`) are plain UUIDs; **every query
+must filter on `group_id`**, since ent cannot enforce the group edge for us.
+
 ## Boat context
 
 Design decisions are settled by what happens at sea, not what is elegant:

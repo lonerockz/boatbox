@@ -3,6 +3,7 @@ package main
 import (
 	"time"
 
+	boatent "github.com/sysadminsmedia/homebox/backend/internal/boat/ent" // boatbox
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
@@ -16,6 +17,7 @@ type app struct {
 	conf                *config.Config
 	mailer              mailer.Mailer
 	db                  *ent.Client
+	boatDB              *boatent.Client // boatbox: crew/task domain, same *sql.DB as db
 	repos               *repo.AllRepos
 	services            *services.AllServices
 	bus                 *eventbus.EventBus

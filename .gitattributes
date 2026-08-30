@@ -4,3 +4,6 @@ frontend/lib/api/types/** linguist-generated
 docs/** linguist-documentation
 
 .github/workflows/*.lock.yml linguist-generated=true merge=ours
+# boatbox: our crew/task ent package is generated, same as upstream's
+backend/internal/boat/ent/** linguist-generated
+backend/internal/boat/ent/schema/** -linguist-generated
