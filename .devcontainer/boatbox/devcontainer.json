@@ -1,0 +1,45 @@
+// Boatbox development container — works identically on macOS and Windows.
+//
+// This is a SEPARATE config from the upstream ../devcontainer.json rather than an edit
+// to it, so upstream merges never conflict here. In VS Code, "Dev Containers: Reopen in
+// Container" will prompt for which config to use — pick "Boatbox Dev".
+//
+// Why it exists: the upstream devcontainer pins the Go feature to 1.24, but
+// backend/go.mod requires go 1.26.0. The upstream config cannot build this codebase.
+{
+  "name": "Boatbox Dev",
+  "image": "mcr.microsoft.com/vscode/devcontainers/typescript-node:22-bookworm",
+
+  "features": {
+    // "latest" rather than a pin: it only has to satisfy go.mod's >= 1.26.0, and
+    // pinning here is how the upstream config rotted in the first place.
+    "ghcr.io/devcontainers/features/go:1": {
+      "version": "latest"
+    },
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {}
+  },
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "golang.go",
+        "Vue.volar",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "bradlc.vscode-tailwindcss"
+      ]
+    }
+  },
+
+  // 7745 = API (and the embedded UI in a production build), 3000 = Nuxt dev server.
+  "forwardPorts": [7745, 3000],
+
+  "postCreateCommand": "bash .devcontainer/boatbox/post-create.sh",
+
+  "remoteUser": "node",
+
+  "remoteEnv": {
+    // task setup installs swag and goose here; without this on PATH `task swag` fails.
+    "PATH": "${containerEnv:PATH}:/home/node/go/bin:/home/node/.local/bin"
+  }
+}

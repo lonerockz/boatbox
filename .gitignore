@@ -67,3 +67,8 @@ frontend/test-results/
 frontend/playwright-report/
 frontend/blob-report/
 frontend/playwright/.cache/
+
+# boatbox: local deployment state and secrets
+deploy/boatbox.env
+deploy/data/
+deploy/backups/

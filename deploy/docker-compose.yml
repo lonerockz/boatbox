@@ -1,0 +1,45 @@
+# Boatbox — the real deployment used on the boat's mini PC.
+#
+# This deliberately does NOT extend the repo-root docker-compose.yml, which is a
+# build-test harness (no volumes, no restart policy) and is not fit for the boat.
+#
+#   Bring up:  docker compose -f deploy/docker-compose.yml up -d
+#   Logs:      docker compose -f deploy/docker-compose.yml logs -f
+#
+# Data lives in a BIND MOUNT, not a named volume, on purpose: at 3am with a failing
+# disk you want to see and copy your data with ls and cp, not go spelunking in
+# /var/lib/docker/volumes.
+
+services:
+  boatbox:
+    image: ${BOATBOX_IMAGE:-boatbox:local}
+    container_name: boatbox
+    build:
+      context: ..
+      dockerfile: ./Dockerfile
+      args:
+        - COMMIT=${BOATBOX_COMMIT:-local}
+        - VERSION=${BOATBOX_VERSION:-dev}
+
+    # The boat loses power without warning. Come back without a human.
+    restart: unless-stopped
+
+    env_file:
+      - ./boatbox.env
+
+    # Bound on all interfaces so phones and tablets on the boat LAN can reach it.
+    ports:
+      - "${BOATBOX_BIND:-0.0.0.0}:7745:7745"
+
+    volumes:
+      # SQLite database AND attachments both live under /data.
+      - ${BOATBOX_DATA_DIR:-./data}:/data
+
+    # A boat box has a small SSD and runs for months. Don't let logs eat it.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    # Healthcheck is inherited from the image (wget /api/v1/status).
