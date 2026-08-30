@@ -10,6 +10,11 @@
 # disk you want to see and copy your data with ls and cp, not go spelunking in
 # /var/lib/docker/volumes.
 
+# Explicit project name. Without this, Compose derives it from the directory
+# holding this file ("deploy"), which is both meaningless in `docker ps` and
+# fragile - it would change if the repo were cloned under another name.
+name: boatbox
+
 services:
   boatbox:
     image: ${BOATBOX_IMAGE:-boatbox:local}
