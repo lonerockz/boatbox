@@ -38,9 +38,11 @@ type Qualification struct {
 type QualificationEdges struct {
 	// Tasks holds the value of the tasks edge.
 	Tasks []*Task `json:"tasks,omitempty"`
+	// Crew holds the value of the crew edge.
+	Crew []*CrewQualification `json:"crew,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [2]bool
 }
 
 // TasksOrErr returns the Tasks value or an error if the edge
@@ -50,6 +52,15 @@ func (e QualificationEdges) TasksOrErr() ([]*Task, error) {
 		return e.Tasks, nil
 	}
 	return nil, &NotLoadedError{edge: "tasks"}
+}
+
+// CrewOrErr returns the Crew value or an error if the edge
+// was not loaded in eager-loading.
+func (e QualificationEdges) CrewOrErr() ([]*CrewQualification, error) {
+	if e.loadedTypes[1] {
+		return e.Crew, nil
+	}
+	return nil, &NotLoadedError{edge: "crew"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -130,6 +141,11 @@ func (_m *Qualification) Value(name string) (ent.Value, error) {
 // QueryTasks queries the "tasks" edge of the Qualification entity.
 func (_m *Qualification) QueryTasks() *TaskQuery {
 	return NewQualificationClient(_m.config).QueryTasks(_m)
+}
+
+// QueryCrew queries the "crew" edge of the Qualification entity.
+func (_m *Qualification) QueryCrew() *CrewQualificationQuery {
+	return NewQualificationClient(_m.config).QueryCrew(_m)
 }
 
 // Update returns a builder for updating this Qualification.

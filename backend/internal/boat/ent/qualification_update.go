@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/crewqualification"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/qualification"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/task"
@@ -99,6 +100,21 @@ func (_u *QualificationUpdate) AddTasks(v ...*Task) *QualificationUpdate {
 	return _u.AddTaskIDs(ids...)
 }
 
+// AddCrewIDs adds the "crew" edge to the CrewQualification entity by IDs.
+func (_u *QualificationUpdate) AddCrewIDs(ids ...uuid.UUID) *QualificationUpdate {
+	_u.mutation.AddCrewIDs(ids...)
+	return _u
+}
+
+// AddCrew adds the "crew" edges to the CrewQualification entity.
+func (_u *QualificationUpdate) AddCrew(v ...*CrewQualification) *QualificationUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCrewIDs(ids...)
+}
+
 // Mutation returns the QualificationMutation object of the builder.
 func (_u *QualificationUpdate) Mutation() *QualificationMutation {
 	return _u.mutation
@@ -123,6 +139,27 @@ func (_u *QualificationUpdate) RemoveTasks(v ...*Task) *QualificationUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveTaskIDs(ids...)
+}
+
+// ClearCrew clears all "crew" edges to the CrewQualification entity.
+func (_u *QualificationUpdate) ClearCrew() *QualificationUpdate {
+	_u.mutation.ClearCrew()
+	return _u
+}
+
+// RemoveCrewIDs removes the "crew" edge to CrewQualification entities by IDs.
+func (_u *QualificationUpdate) RemoveCrewIDs(ids ...uuid.UUID) *QualificationUpdate {
+	_u.mutation.RemoveCrewIDs(ids...)
+	return _u
+}
+
+// RemoveCrew removes "crew" edges to CrewQualification entities.
+func (_u *QualificationUpdate) RemoveCrew(v ...*CrewQualification) *QualificationUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCrewIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -248,6 +285,51 @@ func (_u *QualificationUpdate) sqlSave(ctx context.Context) (_node int, err erro
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.CrewCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   qualification.CrewTable,
+			Columns: []string{qualification.CrewColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(crewqualification.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCrewIDs(); len(nodes) > 0 && !_u.mutation.CrewCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   qualification.CrewTable,
+			Columns: []string{qualification.CrewColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(crewqualification.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CrewIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   qualification.CrewTable,
+			Columns: []string{qualification.CrewColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(crewqualification.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{qualification.Label}
@@ -337,6 +419,21 @@ func (_u *QualificationUpdateOne) AddTasks(v ...*Task) *QualificationUpdateOne {
 	return _u.AddTaskIDs(ids...)
 }
 
+// AddCrewIDs adds the "crew" edge to the CrewQualification entity by IDs.
+func (_u *QualificationUpdateOne) AddCrewIDs(ids ...uuid.UUID) *QualificationUpdateOne {
+	_u.mutation.AddCrewIDs(ids...)
+	return _u
+}
+
+// AddCrew adds the "crew" edges to the CrewQualification entity.
+func (_u *QualificationUpdateOne) AddCrew(v ...*CrewQualification) *QualificationUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCrewIDs(ids...)
+}
+
 // Mutation returns the QualificationMutation object of the builder.
 func (_u *QualificationUpdateOne) Mutation() *QualificationMutation {
 	return _u.mutation
@@ -361,6 +458,27 @@ func (_u *QualificationUpdateOne) RemoveTasks(v ...*Task) *QualificationUpdateOn
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveTaskIDs(ids...)
+}
+
+// ClearCrew clears all "crew" edges to the CrewQualification entity.
+func (_u *QualificationUpdateOne) ClearCrew() *QualificationUpdateOne {
+	_u.mutation.ClearCrew()
+	return _u
+}
+
+// RemoveCrewIDs removes the "crew" edge to CrewQualification entities by IDs.
+func (_u *QualificationUpdateOne) RemoveCrewIDs(ids ...uuid.UUID) *QualificationUpdateOne {
+	_u.mutation.RemoveCrewIDs(ids...)
+	return _u
+}
+
+// RemoveCrew removes "crew" edges to CrewQualification entities.
+func (_u *QualificationUpdateOne) RemoveCrew(v ...*CrewQualification) *QualificationUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCrewIDs(ids...)
 }
 
 // Where appends a list predicates to the QualificationUpdate builder.
@@ -509,6 +627,51 @@ func (_u *QualificationUpdateOne) sqlSave(ctx context.Context) (_node *Qualifica
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(task.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CrewCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   qualification.CrewTable,
+			Columns: []string{qualification.CrewColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(crewqualification.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCrewIDs(); len(nodes) > 0 && !_u.mutation.CrewCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   qualification.CrewTable,
+			Columns: []string{qualification.CrewColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(crewqualification.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CrewIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   qualification.CrewTable,
+			Columns: []string{qualification.CrewColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(crewqualification.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

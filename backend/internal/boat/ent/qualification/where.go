@@ -364,6 +364,29 @@ func HasTasksWith(preds ...predicate.Task) predicate.Qualification {
 	})
 }
 
+// HasCrew applies the HasEdge predicate on the "crew" edge.
+func HasCrew() predicate.Qualification {
+	return predicate.Qualification(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, CrewTable, CrewColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCrewWith applies the HasEdge predicate on the "crew" edge with a given conditions (other predicates).
+func HasCrewWith(preds ...predicate.CrewQualification) predicate.Qualification {
+	return predicate.Qualification(func(s *sql.Selector) {
+		step := newCrewStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Qualification) predicate.Qualification {
 	return predicate.Qualification(sql.AndPredicates(predicates...))

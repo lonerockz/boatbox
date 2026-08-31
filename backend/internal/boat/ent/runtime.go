@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/crewqualification"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/qualification"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/schema"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/task"
@@ -16,6 +17,33 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
+	crewqualificationMixin := schema.CrewQualification{}.Mixin()
+	crewqualificationMixinFields0 := crewqualificationMixin[0].Fields()
+	_ = crewqualificationMixinFields0
+	crewqualificationFields := schema.CrewQualification{}.Fields()
+	_ = crewqualificationFields
+	// crewqualificationDescCreatedAt is the schema descriptor for created_at field.
+	crewqualificationDescCreatedAt := crewqualificationMixinFields0[1].Descriptor()
+	// crewqualification.DefaultCreatedAt holds the default value on creation for the created_at field.
+	crewqualification.DefaultCreatedAt = crewqualificationDescCreatedAt.Default.(func() time.Time)
+	// crewqualificationDescUpdatedAt is the schema descriptor for updated_at field.
+	crewqualificationDescUpdatedAt := crewqualificationMixinFields0[2].Descriptor()
+	// crewqualification.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	crewqualification.DefaultUpdatedAt = crewqualificationDescUpdatedAt.Default.(func() time.Time)
+	// crewqualification.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	crewqualification.UpdateDefaultUpdatedAt = crewqualificationDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// crewqualificationDescGrantedAt is the schema descriptor for granted_at field.
+	crewqualificationDescGrantedAt := crewqualificationFields[2].Descriptor()
+	// crewqualification.DefaultGrantedAt holds the default value on creation for the granted_at field.
+	crewqualification.DefaultGrantedAt = crewqualificationDescGrantedAt.Default.(func() time.Time)
+	// crewqualificationDescNotes is the schema descriptor for notes field.
+	crewqualificationDescNotes := crewqualificationFields[4].Descriptor()
+	// crewqualification.NotesValidator is a validator for the "notes" field. It is called by the builders before save.
+	crewqualification.NotesValidator = crewqualificationDescNotes.Validators[0].(func(string) error)
+	// crewqualificationDescID is the schema descriptor for id field.
+	crewqualificationDescID := crewqualificationMixinFields0[0].Descriptor()
+	// crewqualification.DefaultID holds the default value on creation for the id field.
+	crewqualification.DefaultID = crewqualificationDescID.Default.(func() uuid.UUID)
 	qualificationMixin := schema.Qualification{}.Mixin()
 	qualificationMixinFields0 := qualificationMixin[0].Fields()
 	_ = qualificationMixinFields0

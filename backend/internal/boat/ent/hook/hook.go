@@ -9,6 +9,18 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent"
 )
 
+// The CrewQualificationFunc type is an adapter to allow the use of ordinary
+// function as CrewQualification mutator.
+type CrewQualificationFunc func(context.Context, *ent.CrewQualificationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CrewQualificationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CrewQualificationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CrewQualificationMutation", m)
+}
+
 // The QualificationFunc type is an adapter to allow the use of ordinary
 // function as Qualification mutator.
 type QualificationFunc func(context.Context, *ent.QualificationMutation) (ent.Value, error)

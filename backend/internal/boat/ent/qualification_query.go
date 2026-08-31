@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/crewqualification"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/qualification"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/task"
@@ -26,6 +27,7 @@ type QualificationQuery struct {
 	inters     []Interceptor
 	predicates []predicate.Qualification
 	withTasks  *TaskQuery
+	withCrew   *CrewQualificationQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -77,6 +79,28 @@ func (_q *QualificationQuery) QueryTasks() *TaskQuery {
 			sqlgraph.From(qualification.Table, qualification.FieldID, selector),
 			sqlgraph.To(task.Table, task.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, true, qualification.TasksTable, qualification.TasksColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryCrew chains the current query on the "crew" edge.
+func (_q *QualificationQuery) QueryCrew() *CrewQualificationQuery {
+	query := (&CrewQualificationClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(qualification.Table, qualification.FieldID, selector),
+			sqlgraph.To(crewqualification.Table, crewqualification.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, qualification.CrewTable, qualification.CrewColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -277,6 +301,7 @@ func (_q *QualificationQuery) Clone() *QualificationQuery {
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.Qualification{}, _q.predicates...),
 		withTasks:  _q.withTasks.Clone(),
+		withCrew:   _q.withCrew.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -291,6 +316,17 @@ func (_q *QualificationQuery) WithTasks(opts ...func(*TaskQuery)) *Qualification
 		opt(query)
 	}
 	_q.withTasks = query
+	return _q
+}
+
+// WithCrew tells the query-builder to eager-load the nodes that are connected to
+// the "crew" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *QualificationQuery) WithCrew(opts ...func(*CrewQualificationQuery)) *QualificationQuery {
+	query := (&CrewQualificationClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCrew = query
 	return _q
 }
 
@@ -372,8 +408,9 @@ func (_q *QualificationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([
 	var (
 		nodes       = []*Qualification{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [2]bool{
 			_q.withTasks != nil,
+			_q.withCrew != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -398,6 +435,13 @@ func (_q *QualificationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([
 		if err := _q.loadTasks(ctx, query, nodes,
 			func(n *Qualification) { n.Edges.Tasks = []*Task{} },
 			func(n *Qualification, e *Task) { n.Edges.Tasks = append(n.Edges.Tasks, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCrew; query != nil {
+		if err := _q.loadCrew(ctx, query, nodes,
+			func(n *Qualification) { n.Edges.Crew = []*CrewQualification{} },
+			func(n *Qualification, e *CrewQualification) { n.Edges.Crew = append(n.Edges.Crew, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -432,6 +476,36 @@ func (_q *QualificationQuery) loadTasks(ctx context.Context, query *TaskQuery, n
 		node, ok := nodeids[*fk]
 		if !ok {
 			return fmt.Errorf(`unexpected referenced foreign-key "required_qualification_id" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *QualificationQuery) loadCrew(ctx context.Context, query *CrewQualificationQuery, nodes []*Qualification, init func(*Qualification), assign func(*Qualification, *CrewQualification)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Qualification)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(crewqualification.FieldQualificationID)
+	}
+	query.Where(predicate.CrewQualification(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(qualification.CrewColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.QualificationID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "qualification_id" returned %v for node %v`, fk, n.ID)
 		}
 		assign(node, n)
 	}

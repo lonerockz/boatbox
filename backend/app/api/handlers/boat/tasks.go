@@ -83,7 +83,8 @@ func (ctrl *Controller) HandleTaskGet() errchain.HandlerFunc {
 func (ctrl *Controller) HandleTasksCreate() errchain.HandlerFunc {
 	fn := func(r *http.Request, data repo.TaskCreate) (repo.TaskOut, error) {
 		auth := services.NewContext(r.Context())
-		return ctrl.Tasks.Create(auth, auth.GID, data)
+		out, err := ctrl.TaskSvc.Create(auth, auth.GID, data)
+		return out, mapDomainError(err)
 	}
 
 	return adapters.Action(fn, http.StatusCreated)
@@ -102,7 +103,8 @@ func (ctrl *Controller) HandleTasksCreate() errchain.HandlerFunc {
 func (ctrl *Controller) HandleTaskUpdate() errchain.HandlerFunc {
 	fn := func(r *http.Request, ID uuid.UUID, data repo.TaskUpdate) (repo.TaskOut, error) {
 		auth := services.NewContext(r.Context())
-		return ctrl.Tasks.Update(auth, auth.GID, ID, data)
+		out, err := ctrl.TaskSvc.Update(auth, auth.GID, ID, data)
+		return out, mapDomainError(err)
 	}
 
 	return adapters.ActionID("id", fn, http.StatusOK)

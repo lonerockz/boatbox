@@ -8,6 +8,49 @@ import (
 )
 
 var (
+	// CrewQualificationsColumns holds the columns for the "crew_qualifications" table.
+	CrewQualificationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
+		{Name: "granted_at", Type: field.TypeTime},
+		{Name: "expires_at", Type: field.TypeTime, Nullable: true},
+		{Name: "notes", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "qualification_id", Type: field.TypeUUID},
+	}
+	// CrewQualificationsTable holds the schema information for the "crew_qualifications" table.
+	CrewQualificationsTable = &schema.Table{
+		Name:       "crew_qualifications",
+		Columns:    CrewQualificationsColumns,
+		PrimaryKey: []*schema.Column{CrewQualificationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "crew_qualifications_qualifications_qualification",
+				Columns:    []*schema.Column{CrewQualificationsColumns[8]},
+				RefColumns: []*schema.Column{QualificationsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "crewqualification_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{CrewQualificationsColumns[3]},
+			},
+			{
+				Name:    "crewqualification_group_id_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{CrewQualificationsColumns[3], CrewQualificationsColumns[4]},
+			},
+			{
+				Name:    "crewqualification_group_id_user_id_qualification_id",
+				Unique:  true,
+				Columns: []*schema.Column{CrewQualificationsColumns[3], CrewQualificationsColumns[4], CrewQualificationsColumns[8]},
+			},
+		},
+	}
 	// QualificationsColumns holds the columns for the "qualifications" table.
 	QualificationsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -121,6 +164,7 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		CrewQualificationsTable,
 		QualificationsTable,
 		TasksTable,
 		TaskCompletionsTable,
@@ -128,6 +172,7 @@ var (
 )
 
 func init() {
+	CrewQualificationsTable.ForeignKeys[0].RefTable = QualificationsTable
 	TasksTable.ForeignKeys[0].RefTable = QualificationsTable
 	TaskCompletionsTable.ForeignKeys[0].RefTable = TasksTable
 }

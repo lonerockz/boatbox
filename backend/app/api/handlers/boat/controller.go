@@ -9,6 +9,7 @@ package boat
 import (
 	boatent "github.com/sysadminsmedia/homebox/backend/internal/boat/ent"
 	boatrepo "github.com/sysadminsmedia/homebox/backend/internal/boat/repo"
+	boatservice "github.com/sysadminsmedia/homebox/backend/internal/boat/service"
 )
 
 // Controller carries the repositories the Boatbox handlers need.
@@ -18,14 +19,24 @@ import (
 // is exactly what task assignment needs — so the frontend calls that rather
 // than us maintaining a second view of who is aboard.
 type Controller struct {
-	Qualifications *boatrepo.QualificationsRepo
-	Tasks          *boatrepo.TasksRepo
+	Qualifications     *boatrepo.QualificationsRepo
+	CrewQualifications *boatrepo.CrewQualificationsRepo
+	Tasks              *boatrepo.TasksRepo
+
+	// TaskSvc applies qualification gating on assignment. Handlers that create
+	// or update a task must go through it, not straight to the repo.
+	TaskSvc *boatservice.TaskService
 }
 
 // NewController wires the crew/task repositories over the Boatbox ent client.
 func NewController(boatDB *boatent.Client) *Controller {
+	tasks := boatrepo.NewTasksRepo(boatDB)
+	crewQuals := boatrepo.NewCrewQualificationsRepo(boatDB)
+
 	return &Controller{
-		Qualifications: boatrepo.NewQualificationsRepo(boatDB),
-		Tasks:          boatrepo.NewTasksRepo(boatDB),
+		Qualifications:     boatrepo.NewQualificationsRepo(boatDB),
+		CrewQualifications: crewQuals,
+		Tasks:              tasks,
+		TaskSvc:            boatservice.NewTaskService(tasks, crewQuals),
 	}
 }

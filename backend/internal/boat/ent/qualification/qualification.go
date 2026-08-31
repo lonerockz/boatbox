@@ -27,6 +27,8 @@ const (
 	FieldDescription = "description"
 	// EdgeTasks holds the string denoting the tasks edge name in mutations.
 	EdgeTasks = "tasks"
+	// EdgeCrew holds the string denoting the crew edge name in mutations.
+	EdgeCrew = "crew"
 	// Table holds the table name of the qualification in the database.
 	Table = "qualifications"
 	// TasksTable is the table that holds the tasks relation/edge.
@@ -36,6 +38,13 @@ const (
 	TasksInverseTable = "tasks"
 	// TasksColumn is the table column denoting the tasks relation/edge.
 	TasksColumn = "required_qualification_id"
+	// CrewTable is the table that holds the crew relation/edge.
+	CrewTable = "crew_qualifications"
+	// CrewInverseTable is the table name for the CrewQualification entity.
+	// It exists in this package in order to avoid circular dependency with the "crewqualification" package.
+	CrewInverseTable = "crew_qualifications"
+	// CrewColumn is the table column denoting the crew relation/edge.
+	CrewColumn = "qualification_id"
 )
 
 // Columns holds all SQL columns for qualification fields.
@@ -119,10 +128,31 @@ func ByTasks(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newTasksStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByCrewCount orders the results by crew count.
+func ByCrewCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newCrewStep(), opts...)
+	}
+}
+
+// ByCrew orders the results by crew terms.
+func ByCrew(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCrewStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newTasksStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(TasksInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, true, TasksTable, TasksColumn),
+	)
+}
+func newCrewStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CrewInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, true, CrewTable, CrewColumn),
 	)
 }

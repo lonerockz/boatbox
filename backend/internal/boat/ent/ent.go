@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/crewqualification"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/qualification"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/task"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskcompletion"
@@ -75,9 +76,10 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			qualification.Table:  qualification.ValidColumn,
-			task.Table:           task.ValidColumn,
-			taskcompletion.Table: taskcompletion.ValidColumn,
+			crewqualification.Table: crewqualification.ValidColumn,
+			qualification.Table:     qualification.ValidColumn,
+			task.Table:              task.ValidColumn,
+			taskcompletion.Table:    taskcompletion.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

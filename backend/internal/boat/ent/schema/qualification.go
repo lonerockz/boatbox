@@ -40,6 +40,8 @@ func (Qualification) Edges() []ent.Edge {
 		// before offering to delete it.
 		edge.From("tasks", Task.Type).
 			Ref("required_qualification"),
+		edge.From("crew", CrewQualification.Type).
+			Ref("qualification"),
 	}
 }
 

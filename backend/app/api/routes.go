@@ -144,6 +144,10 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Get("/boat/qualifications/{id}", chain.ToHandlerFunc(boatCtrl.HandleQualificationGet(), userMW...))
 		r.Delete("/boat/qualifications/{id}", chain.ToHandlerFunc(boatCtrl.HandleQualificationDelete(), userMW...))
 
+		r.Get("/boat/crew-qualifications", chain.ToHandlerFunc(boatCtrl.HandleCrewQualificationsGetAll(), userMW...))
+		r.Post("/boat/crew-qualifications", chain.ToHandlerFunc(boatCtrl.HandleCrewQualificationGrant(), userMW...))
+		r.Delete("/boat/crew-qualifications/{id}", chain.ToHandlerFunc(boatCtrl.HandleCrewQualificationRevoke(), userMW...))
+
 		r.Get("/boat/tasks", chain.ToHandlerFunc(boatCtrl.HandleTasksGetAll(), userMW...))
 		r.Post("/boat/tasks", chain.ToHandlerFunc(boatCtrl.HandleTasksCreate(), userMW...))
 		r.Get("/boat/tasks/{id}", chain.ToHandlerFunc(boatCtrl.HandleTaskGet(), userMW...))

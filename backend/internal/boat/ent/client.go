@@ -16,6 +16,7 @@ import (
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/crewqualification"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/qualification"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/task"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskcompletion"
@@ -26,6 +27,8 @@ type Client struct {
 	config
 	// Schema is the client for creating, migrating and dropping schema.
 	Schema *migrate.Schema
+	// CrewQualification is the client for interacting with the CrewQualification builders.
+	CrewQualification *CrewQualificationClient
 	// Qualification is the client for interacting with the Qualification builders.
 	Qualification *QualificationClient
 	// Task is the client for interacting with the Task builders.
@@ -43,6 +46,7 @@ func NewClient(opts ...Option) *Client {
 
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
+	c.CrewQualification = NewCrewQualificationClient(c.config)
 	c.Qualification = NewQualificationClient(c.config)
 	c.Task = NewTaskClient(c.config)
 	c.TaskCompletion = NewTaskCompletionClient(c.config)
@@ -136,11 +140,12 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:            ctx,
-		config:         cfg,
-		Qualification:  NewQualificationClient(cfg),
-		Task:           NewTaskClient(cfg),
-		TaskCompletion: NewTaskCompletionClient(cfg),
+		ctx:               ctx,
+		config:            cfg,
+		CrewQualification: NewCrewQualificationClient(cfg),
+		Qualification:     NewQualificationClient(cfg),
+		Task:              NewTaskClient(cfg),
+		TaskCompletion:    NewTaskCompletionClient(cfg),
 	}, nil
 }
 
@@ -158,18 +163,19 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:            ctx,
-		config:         cfg,
-		Qualification:  NewQualificationClient(cfg),
-		Task:           NewTaskClient(cfg),
-		TaskCompletion: NewTaskCompletionClient(cfg),
+		ctx:               ctx,
+		config:            cfg,
+		CrewQualification: NewCrewQualificationClient(cfg),
+		Qualification:     NewQualificationClient(cfg),
+		Task:              NewTaskClient(cfg),
+		TaskCompletion:    NewTaskCompletionClient(cfg),
 	}, nil
 }
 
 // Debug returns a new debug-client. It's used to get verbose logging on specific operations.
 //
 //	client.Debug().
-//		Qualification.
+//		CrewQualification.
 //		Query().
 //		Count(ctx)
 func (c *Client) Debug() *Client {
@@ -191,6 +197,7 @@ func (c *Client) Close() error {
 // Use adds the mutation hooks to all the entity clients.
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
+	c.CrewQualification.Use(hooks...)
 	c.Qualification.Use(hooks...)
 	c.Task.Use(hooks...)
 	c.TaskCompletion.Use(hooks...)
@@ -199,6 +206,7 @@ func (c *Client) Use(hooks ...Hook) {
 // Intercept adds the query interceptors to all the entity clients.
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
+	c.CrewQualification.Intercept(interceptors...)
 	c.Qualification.Intercept(interceptors...)
 	c.Task.Intercept(interceptors...)
 	c.TaskCompletion.Intercept(interceptors...)
@@ -207,6 +215,8 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 // Mutate implements the ent.Mutator interface.
 func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
+	case *CrewQualificationMutation:
+		return c.CrewQualification.mutate(ctx, m)
 	case *QualificationMutation:
 		return c.Qualification.mutate(ctx, m)
 	case *TaskMutation:
@@ -215,6 +225,155 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.TaskCompletion.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
+	}
+}
+
+// CrewQualificationClient is a client for the CrewQualification schema.
+type CrewQualificationClient struct {
+	config
+}
+
+// NewCrewQualificationClient returns a client for the CrewQualification from the given config.
+func NewCrewQualificationClient(c config) *CrewQualificationClient {
+	return &CrewQualificationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `crewqualification.Hooks(f(g(h())))`.
+func (c *CrewQualificationClient) Use(hooks ...Hook) {
+	c.hooks.CrewQualification = append(c.hooks.CrewQualification, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `crewqualification.Intercept(f(g(h())))`.
+func (c *CrewQualificationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CrewQualification = append(c.inters.CrewQualification, interceptors...)
+}
+
+// Create returns a builder for creating a CrewQualification entity.
+func (c *CrewQualificationClient) Create() *CrewQualificationCreate {
+	mutation := newCrewQualificationMutation(c.config, OpCreate)
+	return &CrewQualificationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CrewQualification entities.
+func (c *CrewQualificationClient) CreateBulk(builders ...*CrewQualificationCreate) *CrewQualificationCreateBulk {
+	return &CrewQualificationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CrewQualificationClient) MapCreateBulk(slice any, setFunc func(*CrewQualificationCreate, int)) *CrewQualificationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CrewQualificationCreateBulk{err: fmt.Errorf("calling to CrewQualificationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CrewQualificationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CrewQualificationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CrewQualification.
+func (c *CrewQualificationClient) Update() *CrewQualificationUpdate {
+	mutation := newCrewQualificationMutation(c.config, OpUpdate)
+	return &CrewQualificationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CrewQualificationClient) UpdateOne(_m *CrewQualification) *CrewQualificationUpdateOne {
+	mutation := newCrewQualificationMutation(c.config, OpUpdateOne, withCrewQualification(_m))
+	return &CrewQualificationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CrewQualificationClient) UpdateOneID(id uuid.UUID) *CrewQualificationUpdateOne {
+	mutation := newCrewQualificationMutation(c.config, OpUpdateOne, withCrewQualificationID(id))
+	return &CrewQualificationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CrewQualification.
+func (c *CrewQualificationClient) Delete() *CrewQualificationDelete {
+	mutation := newCrewQualificationMutation(c.config, OpDelete)
+	return &CrewQualificationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CrewQualificationClient) DeleteOne(_m *CrewQualification) *CrewQualificationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CrewQualificationClient) DeleteOneID(id uuid.UUID) *CrewQualificationDeleteOne {
+	builder := c.Delete().Where(crewqualification.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CrewQualificationDeleteOne{builder}
+}
+
+// Query returns a query builder for CrewQualification.
+func (c *CrewQualificationClient) Query() *CrewQualificationQuery {
+	return &CrewQualificationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCrewQualification},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CrewQualification entity by its id.
+func (c *CrewQualificationClient) Get(ctx context.Context, id uuid.UUID) (*CrewQualification, error) {
+	return c.Query().Where(crewqualification.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CrewQualificationClient) GetX(ctx context.Context, id uuid.UUID) *CrewQualification {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryQualification queries the qualification edge of a CrewQualification.
+func (c *CrewQualificationClient) QueryQualification(_m *CrewQualification) *QualificationQuery {
+	query := (&QualificationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(crewqualification.Table, crewqualification.FieldID, id),
+			sqlgraph.To(qualification.Table, qualification.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, crewqualification.QualificationTable, crewqualification.QualificationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CrewQualificationClient) Hooks() []Hook {
+	return c.hooks.CrewQualification
+}
+
+// Interceptors returns the client interceptors.
+func (c *CrewQualificationClient) Interceptors() []Interceptor {
+	return c.inters.CrewQualification
+}
+
+func (c *CrewQualificationClient) mutate(ctx context.Context, m *CrewQualificationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CrewQualificationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CrewQualificationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CrewQualificationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CrewQualificationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CrewQualification mutation op: %q", m.Op())
 	}
 }
 
@@ -335,6 +494,22 @@ func (c *QualificationClient) QueryTasks(_m *Qualification) *TaskQuery {
 			sqlgraph.From(qualification.Table, qualification.FieldID, id),
 			sqlgraph.To(task.Table, task.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, true, qualification.TasksTable, qualification.TasksColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCrew queries the crew edge of a Qualification.
+func (c *QualificationClient) QueryCrew(_m *Qualification) *CrewQualificationQuery {
+	query := (&CrewQualificationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(qualification.Table, qualification.FieldID, id),
+			sqlgraph.To(crewqualification.Table, crewqualification.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, qualification.CrewTable, qualification.CrewColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -684,9 +859,9 @@ func (c *TaskCompletionClient) mutate(ctx context.Context, m *TaskCompletionMuta
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		Qualification, Task, TaskCompletion []ent.Hook
+		CrewQualification, Qualification, Task, TaskCompletion []ent.Hook
 	}
 	inters struct {
-		Qualification, Task, TaskCompletion []ent.Interceptor
+		CrewQualification, Qualification, Task, TaskCompletion []ent.Interceptor
 	}
 )

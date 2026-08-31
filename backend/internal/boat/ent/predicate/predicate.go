@@ -6,6 +6,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
+// CrewQualification is the predicate function for crewqualification builders.
+type CrewQualification func(*sql.Selector)
+
 // Qualification is the predicate function for qualification builders.
 type Qualification func(*sql.Selector)
 

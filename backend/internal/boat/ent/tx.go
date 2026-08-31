@@ -12,6 +12,8 @@ import (
 // Tx is a transactional client that is created by calling Client.Tx().
 type Tx struct {
 	config
+	// CrewQualification is the client for interacting with the CrewQualification builders.
+	CrewQualification *CrewQualificationClient
 	// Qualification is the client for interacting with the Qualification builders.
 	Qualification *QualificationClient
 	// Task is the client for interacting with the Task builders.
@@ -149,6 +151,7 @@ func (tx *Tx) Client() *Client {
 }
 
 func (tx *Tx) init() {
+	tx.CrewQualification = NewCrewQualificationClient(tx.config)
 	tx.Qualification = NewQualificationClient(tx.config)
 	tx.Task = NewTaskClient(tx.config)
 	tx.TaskCompletion = NewTaskCompletionClient(tx.config)
@@ -161,7 +164,7 @@ func (tx *Tx) init() {
 // of them in order to commit or rollback the transaction.
 //
 // If a closed transaction is embedded in one of the generated entities, and the entity
-// applies a query, for example: Qualification.QueryXXX(), the query will be executed
+// applies a query, for example: CrewQualification.QueryXXX(), the query will be executed
 // through the driver which created this transaction.
 //
 // Note that txDriver is not goroutine safe.

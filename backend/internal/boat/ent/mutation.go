@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/crewqualification"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/qualification"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/task"
@@ -27,10 +28,816 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeQualification  = "Qualification"
-	TypeTask           = "Task"
-	TypeTaskCompletion = "TaskCompletion"
+	TypeCrewQualification = "CrewQualification"
+	TypeQualification     = "Qualification"
+	TypeTask              = "Task"
+	TypeTaskCompletion    = "TaskCompletion"
 )
+
+// CrewQualificationMutation represents an operation that mutates the CrewQualification nodes in the graph.
+type CrewQualificationMutation struct {
+	config
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	created_at           *time.Time
+	updated_at           *time.Time
+	group_id             *uuid.UUID
+	user_id              *uuid.UUID
+	granted_at           *time.Time
+	expires_at           *time.Time
+	notes                *string
+	clearedFields        map[string]struct{}
+	qualification        *uuid.UUID
+	clearedqualification bool
+	done                 bool
+	oldValue             func(context.Context) (*CrewQualification, error)
+	predicates           []predicate.CrewQualification
+}
+
+var _ ent.Mutation = (*CrewQualificationMutation)(nil)
+
+// crewqualificationOption allows management of the mutation configuration using functional options.
+type crewqualificationOption func(*CrewQualificationMutation)
+
+// newCrewQualificationMutation creates new mutation for the CrewQualification entity.
+func newCrewQualificationMutation(c config, op Op, opts ...crewqualificationOption) *CrewQualificationMutation {
+	m := &CrewQualificationMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCrewQualification,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCrewQualificationID sets the ID field of the mutation.
+func withCrewQualificationID(id uuid.UUID) crewqualificationOption {
+	return func(m *CrewQualificationMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CrewQualification
+		)
+		m.oldValue = func(ctx context.Context) (*CrewQualification, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CrewQualification.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCrewQualification sets the old CrewQualification of the mutation.
+func withCrewQualification(node *CrewQualification) crewqualificationOption {
+	return func(m *CrewQualificationMutation) {
+		m.oldValue = func(context.Context) (*CrewQualification, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CrewQualificationMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CrewQualificationMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CrewQualification entities.
+func (m *CrewQualificationMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CrewQualificationMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CrewQualificationMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CrewQualification.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CrewQualificationMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CrewQualificationMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CrewQualification entity.
+// If the CrewQualification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CrewQualificationMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CrewQualificationMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CrewQualificationMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CrewQualificationMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CrewQualification entity.
+// If the CrewQualification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CrewQualificationMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CrewQualificationMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *CrewQualificationMutation) SetGroupID(u uuid.UUID) {
+	m.group_id = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *CrewQualificationMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the CrewQualification entity.
+// If the CrewQualification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CrewQualificationMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *CrewQualificationMutation) ResetGroupID() {
+	m.group_id = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *CrewQualificationMutation) SetUserID(u uuid.UUID) {
+	m.user_id = &u
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *CrewQualificationMutation) UserID() (r uuid.UUID, exists bool) {
+	v := m.user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the CrewQualification entity.
+// If the CrewQualification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CrewQualificationMutation) OldUserID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *CrewQualificationMutation) ResetUserID() {
+	m.user_id = nil
+}
+
+// SetQualificationID sets the "qualification_id" field.
+func (m *CrewQualificationMutation) SetQualificationID(u uuid.UUID) {
+	m.qualification = &u
+}
+
+// QualificationID returns the value of the "qualification_id" field in the mutation.
+func (m *CrewQualificationMutation) QualificationID() (r uuid.UUID, exists bool) {
+	v := m.qualification
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldQualificationID returns the old "qualification_id" field's value of the CrewQualification entity.
+// If the CrewQualification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CrewQualificationMutation) OldQualificationID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldQualificationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldQualificationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldQualificationID: %w", err)
+	}
+	return oldValue.QualificationID, nil
+}
+
+// ResetQualificationID resets all changes to the "qualification_id" field.
+func (m *CrewQualificationMutation) ResetQualificationID() {
+	m.qualification = nil
+}
+
+// SetGrantedAt sets the "granted_at" field.
+func (m *CrewQualificationMutation) SetGrantedAt(t time.Time) {
+	m.granted_at = &t
+}
+
+// GrantedAt returns the value of the "granted_at" field in the mutation.
+func (m *CrewQualificationMutation) GrantedAt() (r time.Time, exists bool) {
+	v := m.granted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGrantedAt returns the old "granted_at" field's value of the CrewQualification entity.
+// If the CrewQualification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CrewQualificationMutation) OldGrantedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGrantedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGrantedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGrantedAt: %w", err)
+	}
+	return oldValue.GrantedAt, nil
+}
+
+// ResetGrantedAt resets all changes to the "granted_at" field.
+func (m *CrewQualificationMutation) ResetGrantedAt() {
+	m.granted_at = nil
+}
+
+// SetExpiresAt sets the "expires_at" field.
+func (m *CrewQualificationMutation) SetExpiresAt(t time.Time) {
+	m.expires_at = &t
+}
+
+// ExpiresAt returns the value of the "expires_at" field in the mutation.
+func (m *CrewQualificationMutation) ExpiresAt() (r time.Time, exists bool) {
+	v := m.expires_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExpiresAt returns the old "expires_at" field's value of the CrewQualification entity.
+// If the CrewQualification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CrewQualificationMutation) OldExpiresAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExpiresAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExpiresAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExpiresAt: %w", err)
+	}
+	return oldValue.ExpiresAt, nil
+}
+
+// ClearExpiresAt clears the value of the "expires_at" field.
+func (m *CrewQualificationMutation) ClearExpiresAt() {
+	m.expires_at = nil
+	m.clearedFields[crewqualification.FieldExpiresAt] = struct{}{}
+}
+
+// ExpiresAtCleared returns if the "expires_at" field was cleared in this mutation.
+func (m *CrewQualificationMutation) ExpiresAtCleared() bool {
+	_, ok := m.clearedFields[crewqualification.FieldExpiresAt]
+	return ok
+}
+
+// ResetExpiresAt resets all changes to the "expires_at" field.
+func (m *CrewQualificationMutation) ResetExpiresAt() {
+	m.expires_at = nil
+	delete(m.clearedFields, crewqualification.FieldExpiresAt)
+}
+
+// SetNotes sets the "notes" field.
+func (m *CrewQualificationMutation) SetNotes(s string) {
+	m.notes = &s
+}
+
+// Notes returns the value of the "notes" field in the mutation.
+func (m *CrewQualificationMutation) Notes() (r string, exists bool) {
+	v := m.notes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNotes returns the old "notes" field's value of the CrewQualification entity.
+// If the CrewQualification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CrewQualificationMutation) OldNotes(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNotes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNotes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNotes: %w", err)
+	}
+	return oldValue.Notes, nil
+}
+
+// ClearNotes clears the value of the "notes" field.
+func (m *CrewQualificationMutation) ClearNotes() {
+	m.notes = nil
+	m.clearedFields[crewqualification.FieldNotes] = struct{}{}
+}
+
+// NotesCleared returns if the "notes" field was cleared in this mutation.
+func (m *CrewQualificationMutation) NotesCleared() bool {
+	_, ok := m.clearedFields[crewqualification.FieldNotes]
+	return ok
+}
+
+// ResetNotes resets all changes to the "notes" field.
+func (m *CrewQualificationMutation) ResetNotes() {
+	m.notes = nil
+	delete(m.clearedFields, crewqualification.FieldNotes)
+}
+
+// ClearQualification clears the "qualification" edge to the Qualification entity.
+func (m *CrewQualificationMutation) ClearQualification() {
+	m.clearedqualification = true
+	m.clearedFields[crewqualification.FieldQualificationID] = struct{}{}
+}
+
+// QualificationCleared reports if the "qualification" edge to the Qualification entity was cleared.
+func (m *CrewQualificationMutation) QualificationCleared() bool {
+	return m.clearedqualification
+}
+
+// QualificationIDs returns the "qualification" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// QualificationID instead. It exists only for internal usage by the builders.
+func (m *CrewQualificationMutation) QualificationIDs() (ids []uuid.UUID) {
+	if id := m.qualification; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetQualification resets all changes to the "qualification" edge.
+func (m *CrewQualificationMutation) ResetQualification() {
+	m.qualification = nil
+	m.clearedqualification = false
+}
+
+// Where appends a list predicates to the CrewQualificationMutation builder.
+func (m *CrewQualificationMutation) Where(ps ...predicate.CrewQualification) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CrewQualificationMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CrewQualificationMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CrewQualification, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CrewQualificationMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CrewQualificationMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CrewQualification).
+func (m *CrewQualificationMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CrewQualificationMutation) Fields() []string {
+	fields := make([]string, 0, 8)
+	if m.created_at != nil {
+		fields = append(fields, crewqualification.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, crewqualification.FieldUpdatedAt)
+	}
+	if m.group_id != nil {
+		fields = append(fields, crewqualification.FieldGroupID)
+	}
+	if m.user_id != nil {
+		fields = append(fields, crewqualification.FieldUserID)
+	}
+	if m.qualification != nil {
+		fields = append(fields, crewqualification.FieldQualificationID)
+	}
+	if m.granted_at != nil {
+		fields = append(fields, crewqualification.FieldGrantedAt)
+	}
+	if m.expires_at != nil {
+		fields = append(fields, crewqualification.FieldExpiresAt)
+	}
+	if m.notes != nil {
+		fields = append(fields, crewqualification.FieldNotes)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CrewQualificationMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case crewqualification.FieldCreatedAt:
+		return m.CreatedAt()
+	case crewqualification.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case crewqualification.FieldGroupID:
+		return m.GroupID()
+	case crewqualification.FieldUserID:
+		return m.UserID()
+	case crewqualification.FieldQualificationID:
+		return m.QualificationID()
+	case crewqualification.FieldGrantedAt:
+		return m.GrantedAt()
+	case crewqualification.FieldExpiresAt:
+		return m.ExpiresAt()
+	case crewqualification.FieldNotes:
+		return m.Notes()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CrewQualificationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case crewqualification.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case crewqualification.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case crewqualification.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case crewqualification.FieldUserID:
+		return m.OldUserID(ctx)
+	case crewqualification.FieldQualificationID:
+		return m.OldQualificationID(ctx)
+	case crewqualification.FieldGrantedAt:
+		return m.OldGrantedAt(ctx)
+	case crewqualification.FieldExpiresAt:
+		return m.OldExpiresAt(ctx)
+	case crewqualification.FieldNotes:
+		return m.OldNotes(ctx)
+	}
+	return nil, fmt.Errorf("unknown CrewQualification field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CrewQualificationMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case crewqualification.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case crewqualification.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case crewqualification.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case crewqualification.FieldUserID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case crewqualification.FieldQualificationID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetQualificationID(v)
+		return nil
+	case crewqualification.FieldGrantedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGrantedAt(v)
+		return nil
+	case crewqualification.FieldExpiresAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExpiresAt(v)
+		return nil
+	case crewqualification.FieldNotes:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNotes(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CrewQualification field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CrewQualificationMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CrewQualificationMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CrewQualificationMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown CrewQualification numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CrewQualificationMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(crewqualification.FieldExpiresAt) {
+		fields = append(fields, crewqualification.FieldExpiresAt)
+	}
+	if m.FieldCleared(crewqualification.FieldNotes) {
+		fields = append(fields, crewqualification.FieldNotes)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CrewQualificationMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CrewQualificationMutation) ClearField(name string) error {
+	switch name {
+	case crewqualification.FieldExpiresAt:
+		m.ClearExpiresAt()
+		return nil
+	case crewqualification.FieldNotes:
+		m.ClearNotes()
+		return nil
+	}
+	return fmt.Errorf("unknown CrewQualification nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CrewQualificationMutation) ResetField(name string) error {
+	switch name {
+	case crewqualification.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case crewqualification.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case crewqualification.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case crewqualification.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case crewqualification.FieldQualificationID:
+		m.ResetQualificationID()
+		return nil
+	case crewqualification.FieldGrantedAt:
+		m.ResetGrantedAt()
+		return nil
+	case crewqualification.FieldExpiresAt:
+		m.ResetExpiresAt()
+		return nil
+	case crewqualification.FieldNotes:
+		m.ResetNotes()
+		return nil
+	}
+	return fmt.Errorf("unknown CrewQualification field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CrewQualificationMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.qualification != nil {
+		edges = append(edges, crewqualification.EdgeQualification)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CrewQualificationMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case crewqualification.EdgeQualification:
+		if id := m.qualification; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CrewQualificationMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CrewQualificationMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CrewQualificationMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedqualification {
+		edges = append(edges, crewqualification.EdgeQualification)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CrewQualificationMutation) EdgeCleared(name string) bool {
+	switch name {
+	case crewqualification.EdgeQualification:
+		return m.clearedqualification
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CrewQualificationMutation) ClearEdge(name string) error {
+	switch name {
+	case crewqualification.EdgeQualification:
+		m.ClearQualification()
+		return nil
+	}
+	return fmt.Errorf("unknown CrewQualification unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CrewQualificationMutation) ResetEdge(name string) error {
+	switch name {
+	case crewqualification.EdgeQualification:
+		m.ResetQualification()
+		return nil
+	}
+	return fmt.Errorf("unknown CrewQualification edge %s", name)
+}
 
 // QualificationMutation represents an operation that mutates the Qualification nodes in the graph.
 type QualificationMutation struct {
@@ -47,6 +854,9 @@ type QualificationMutation struct {
 	tasks         map[uuid.UUID]struct{}
 	removedtasks  map[uuid.UUID]struct{}
 	clearedtasks  bool
+	crew          map[uuid.UUID]struct{}
+	removedcrew   map[uuid.UUID]struct{}
+	clearedcrew   bool
 	done          bool
 	oldValue      func(context.Context) (*Qualification, error)
 	predicates    []predicate.Qualification
@@ -403,6 +1213,60 @@ func (m *QualificationMutation) ResetTasks() {
 	m.removedtasks = nil
 }
 
+// AddCrewIDs adds the "crew" edge to the CrewQualification entity by ids.
+func (m *QualificationMutation) AddCrewIDs(ids ...uuid.UUID) {
+	if m.crew == nil {
+		m.crew = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.crew[ids[i]] = struct{}{}
+	}
+}
+
+// ClearCrew clears the "crew" edge to the CrewQualification entity.
+func (m *QualificationMutation) ClearCrew() {
+	m.clearedcrew = true
+}
+
+// CrewCleared reports if the "crew" edge to the CrewQualification entity was cleared.
+func (m *QualificationMutation) CrewCleared() bool {
+	return m.clearedcrew
+}
+
+// RemoveCrewIDs removes the "crew" edge to the CrewQualification entity by IDs.
+func (m *QualificationMutation) RemoveCrewIDs(ids ...uuid.UUID) {
+	if m.removedcrew == nil {
+		m.removedcrew = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.crew, ids[i])
+		m.removedcrew[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedCrew returns the removed IDs of the "crew" edge to the CrewQualification entity.
+func (m *QualificationMutation) RemovedCrewIDs() (ids []uuid.UUID) {
+	for id := range m.removedcrew {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// CrewIDs returns the "crew" edge IDs in the mutation.
+func (m *QualificationMutation) CrewIDs() (ids []uuid.UUID) {
+	for id := range m.crew {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetCrew resets all changes to the "crew" edge.
+func (m *QualificationMutation) ResetCrew() {
+	m.crew = nil
+	m.clearedcrew = false
+	m.removedcrew = nil
+}
+
 // Where appends a list predicates to the QualificationMutation builder.
 func (m *QualificationMutation) Where(ps ...predicate.Qualification) {
 	m.predicates = append(m.predicates, ps...)
@@ -613,9 +1477,12 @@ func (m *QualificationMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *QualificationMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.tasks != nil {
 		edges = append(edges, qualification.EdgeTasks)
+	}
+	if m.crew != nil {
+		edges = append(edges, qualification.EdgeCrew)
 	}
 	return edges
 }
@@ -630,15 +1497,24 @@ func (m *QualificationMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case qualification.EdgeCrew:
+		ids := make([]ent.Value, 0, len(m.crew))
+		for id := range m.crew {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *QualificationMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.removedtasks != nil {
 		edges = append(edges, qualification.EdgeTasks)
+	}
+	if m.removedcrew != nil {
+		edges = append(edges, qualification.EdgeCrew)
 	}
 	return edges
 }
@@ -653,15 +1529,24 @@ func (m *QualificationMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case qualification.EdgeCrew:
+		ids := make([]ent.Value, 0, len(m.removedcrew))
+		for id := range m.removedcrew {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *QualificationMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.clearedtasks {
 		edges = append(edges, qualification.EdgeTasks)
+	}
+	if m.clearedcrew {
+		edges = append(edges, qualification.EdgeCrew)
 	}
 	return edges
 }
@@ -672,6 +1557,8 @@ func (m *QualificationMutation) EdgeCleared(name string) bool {
 	switch name {
 	case qualification.EdgeTasks:
 		return m.clearedtasks
+	case qualification.EdgeCrew:
+		return m.clearedcrew
 	}
 	return false
 }
@@ -690,6 +1577,9 @@ func (m *QualificationMutation) ResetEdge(name string) error {
 	switch name {
 	case qualification.EdgeTasks:
 		m.ResetTasks()
+		return nil
+	case qualification.EdgeCrew:
+		m.ResetCrew()
 		return nil
 	}
 	return fmt.Errorf("unknown Qualification edge %s", name)
