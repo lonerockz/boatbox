@@ -32,6 +32,17 @@
       </div>
 
       <div class="flex flex-col gap-1.5">
+        <Label>{{ $t("boat.subtasks.parent") }}</Label>
+        <Select v-model="form.parentTaskId">
+          <SelectTrigger><SelectValue :placeholder="$t('boat.subtasks.none')" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">{{ $t("boat.subtasks.none") }}</SelectItem>
+            <SelectItem v-for="p in parentCandidates" :key="p.id" :value="p.id">{{ p.title }}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
         <Label>{{ $t("boat.tasks.field_assignee") }}</Label>
         <Select v-model="form.assignedUserId">
           <SelectTrigger><SelectValue :placeholder="$t('boat.tasks.unassigned')" /></SelectTrigger>
@@ -105,7 +116,14 @@
     dueDate: "" as string | Date | null,
     assignedUserId: NONE,
     requiredQualificationId: NONE,
+    parentTaskId: NONE,
   });
+
+  // Every other task is a candidate parent. The server rejects a parent that is
+  // the task itself or one of its descendants (422); this only removes the
+  // obvious self case from the list.
+  const allTasks = ref<TaskOut[]>([]);
+  const parentCandidates = computed(() => allTasks.value.filter(t => t.id !== props.task?.id));
 
   const signOffs = ref<CrewQualificationOut[]>([]);
 
@@ -124,12 +142,16 @@
       const { data, error } = await api.boat.getCrewQualifications();
       signOffs.value = error ? [] : data;
 
+      const tasks = await api.boat.getTasks();
+      allTasks.value = tasks.error ? [] : tasks.data;
+
       form.title = task?.title ?? "";
       form.description = task?.description ?? "";
       form.priority = task?.priority ?? "normal";
       form.dueDate = task?.dueDate ?? "";
       form.assignedUserId = task?.assignedUserId || NONE;
       form.requiredQualificationId = task?.requiredQualificationId || NONE;
+      form.parentTaskId = task?.parentTaskId || NONE;
     },
     { immediate: true }
   );
@@ -152,6 +174,7 @@
       dueDate: form.dueDate ? new Date(form.dueDate as string).toISOString() : undefined,
       assignedUserId: orUndefined(form.assignedUserId),
       requiredQualificationId: orUndefined(form.requiredQualificationId),
+      parentTaskId: orUndefined(form.parentTaskId),
     };
 
     const { error } = props.task
@@ -164,7 +187,8 @@
     saving.value = false;
 
     if (error) {
-      // A 422 here means the qualification gate refused the assignment.
+      // 422 here means a rule refused it: the qualification gate, or a parent
+      // that would create a circular reference.
       toast.error(t("boat.tasks.save_failed"));
       return;
     }

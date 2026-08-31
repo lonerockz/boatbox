@@ -1,5 +1,39 @@
 {
     "boat": {
+        "blocked": {
+            "title": "Not ready yet",
+            "advisory": "You can still complete this \u2014 record what actually happened.",
+            "waiting_on": "Waiting on: {title}",
+            "subtask_open": "Sub-task still open: {title}",
+            "short_part": "Short of {name}: needs {required}, {available} aboard",
+            "badge": "blocked"
+        },
+        "deps": {
+            "title": "Must happen first",
+            "none": "Nothing has to happen before this.",
+            "add_placeholder": "Add a prerequisite",
+            "add_failed": "Could not add that prerequisite. It would create a circular reference.",
+            "remove_failed": "Could not remove that prerequisite."
+        },
+        "subtasks": {
+            "title": "Sub-tasks",
+            "parent": "Part of",
+            "none": "None"
+        },
+        "parts": {
+            "required": "Parts needed",
+            "used": "Parts used",
+            "none_required": "No parts recorded for this job.",
+            "none_used": "No parts used.",
+            "unknown_part": "Unknown part",
+            "quantity": "Quantity",
+            "aboard": "{n} aboard",
+            "search_placeholder": "Search stores to add a part\u2026",
+            "save": "Save parts",
+            "saved": "Parts saved",
+            "save_failed": "Could not save the parts list.",
+            "stock_warning": "Work recorded, but {n} stock count could not be adjusted."
+        },
         "tasks": {
             "title": "Tasks",
             "description": "Work to be done aboard.",

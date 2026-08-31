@@ -38,13 +38,24 @@
     </div>
 
     <div v-else class="space-y-2">
-      <BoatTaskCard
-        v-for="task in visibleTasks"
-        :key="task.id"
-        :task="task"
-        :assignee-name="crewName(task.assignedUserId)"
-        :qualification-name="qualificationName(task.requiredQualificationId)"
-      />
+      <template v-for="task in topLevel" :key="task.id">
+        <BoatTaskCard
+          :task="task"
+          :assignee-name="crewName(task.assignedUserId)"
+          :qualification-name="qualificationName(task.requiredQualificationId)"
+        />
+        <!-- Children sit indented under their parent so a big job reads as one
+             thing rather than scattered rows. -->
+        <div v-if="childrenOf(task.id).length" class="ml-4 space-y-2 border-l pl-3">
+          <BoatTaskCard
+            v-for="child in childrenOf(task.id)"
+            :key="child.id"
+            :task="child"
+            :assignee-name="crewName(child.assignedUserId)"
+            :qualification-name="qualificationName(child.requiredQualificationId)"
+          />
+        </div>
+      </template>
     </div>
 
     <BoatTaskFormDialog :crew="crewList" :qualifications="qualificationList" @saved="refresh()" />
@@ -121,6 +132,18 @@
     }
     return list;
   });
+
+  // A child whose parent is filtered out still needs to appear, or work would
+  // silently vanish from the list.
+  const visibleIds = computed(() => new Set(visibleTasks.value.map(t => t.id)));
+
+  const topLevel = computed(() =>
+    visibleTasks.value.filter(t => !t.parentTaskId || !visibleIds.value.has(t.parentTaskId))
+  );
+
+  function childrenOf(id: string) {
+    return visibleTasks.value.filter(t => t.parentTaskId === id);
+  }
 
   function crewName(userId?: string): string | undefined {
     if (!userId) return undefined;

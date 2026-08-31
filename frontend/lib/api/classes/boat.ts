@@ -1,5 +1,7 @@
 import { BaseAPI, route } from "../base";
 import type {
+  ServiceBlockedReasons,
+  ServiceCompletionResult,
   CrewQualificationGrant,
   CrewQualificationOut,
   QualificationCreate,
@@ -7,7 +9,10 @@ import type {
   TaskComplete,
   TaskCompletionOut,
   TaskCreate,
+  TaskDependencyOut,
   TaskOut,
+  TaskPartRequirementOut,
+  TaskPartUsageOut,
   TaskUpdate,
 } from "../types/data-contracts";
 
@@ -57,12 +62,63 @@ export class BoatApi extends BaseAPI {
     return this.http.delete<void>({ url: route(`/boat/tasks/${id}`) });
   }
 
-  /** Marks the task done and records who did it, in one transaction. */
+  /**
+   * Marks the task done, records who did it and what was used, and draws the
+   * parts down from inventory. Returns stockWarnings if a count could not be
+   * adjusted — the work is recorded regardless.
+   */
   completeTask(id: string, body: TaskComplete) {
-    return this.http.post<TaskComplete, TaskCompletionOut>({
+    return this.http.post<TaskComplete, ServiceCompletionResult>({
       url: route(`/boat/tasks/${id}/complete`),
       body,
     });
+  }
+
+  // ------------------------------------------------- graph: order and nesting
+
+  /** Why this task is not ready. Advisory only — it never blocks completion. */
+  getTaskBlocked(id: string) {
+    return this.http.get<ServiceBlockedReasons>({ url: route(`/boat/tasks/${id}/blocked`) });
+  }
+
+  getTaskSubtasks(id: string) {
+    return this.http.get<TaskOut[]>({ url: route(`/boat/tasks/${id}/subtasks`) });
+  }
+
+  getTaskDependencies(id: string) {
+    return this.http.get<TaskDependencyOut[]>({ url: route(`/boat/tasks/${id}/dependencies`) });
+  }
+
+  /** Rejected with 422 if it would create a cycle. */
+  addTaskDependency(id: string, dependsOnTaskId: string) {
+    return this.http.post<{ dependsOnTaskId: string }, TaskDependencyOut>({
+      url: route(`/boat/tasks/${id}/dependencies`),
+      body: { dependsOnTaskId },
+    });
+  }
+
+  removeTaskDependency(dependencyId: string) {
+    return this.http.delete<void>({ url: route(`/boat/dependencies/${dependencyId}`) });
+  }
+
+  // ----------------------------------------------------------------- parts
+
+  /** Parts the job expects to need, with names resolved from inventory. */
+  getTaskParts(id: string) {
+    return this.http.get<TaskPartRequirementOut[]>({ url: route(`/boat/tasks/${id}/parts`) });
+  }
+
+  /** Replaces the parts list wholesale. */
+  setTaskParts(id: string, parts: { entityId: string; quantity: number }[]) {
+    return this.http.put<{ parts: { entityId: string; quantity: number }[] }, void>({
+      url: route(`/boat/tasks/${id}/parts`),
+      body: { parts },
+    });
+  }
+
+  /** What one completion actually consumed. */
+  getCompletionParts(completionId: string) {
+    return this.http.get<TaskPartUsageOut[]>({ url: route(`/boat/completions/${completionId}/parts`) });
   }
 
   getTaskCompletions(id: string) {
