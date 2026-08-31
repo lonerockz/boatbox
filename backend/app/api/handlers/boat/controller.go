@@ -10,6 +10,7 @@ import (
 	boatent "github.com/sysadminsmedia/homebox/backend/internal/boat/ent"
 	boatrepo "github.com/sysadminsmedia/homebox/backend/internal/boat/repo"
 	boatservice "github.com/sysadminsmedia/homebox/backend/internal/boat/service"
+	hbrepo "github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 )
 
 // Controller carries the repositories the Boatbox handlers need.
@@ -22,6 +23,7 @@ type Controller struct {
 	Qualifications     *boatrepo.QualificationsRepo
 	CrewQualifications *boatrepo.CrewQualificationsRepo
 	Tasks              *boatrepo.TasksRepo
+	Stock              *boatrepo.StockRepo
 
 	// TaskSvc applies qualification gating on assignment. Handlers that create
 	// or update a task must go through it, not straight to the repo.
@@ -29,14 +31,20 @@ type Controller struct {
 }
 
 // NewController wires the crew/task repositories over the Boatbox ent client.
-func NewController(boatDB *boatent.Client) *Controller {
+//
+// It also takes upstream's entity repository, which is the single point where
+// this domain reads and adjusts inventory: checking whether the parts for a job
+// are aboard, and decrementing stock when they are used.
+func NewController(boatDB *boatent.Client, entities *hbrepo.EntityRepository) *Controller {
 	tasks := boatrepo.NewTasksRepo(boatDB)
 	crewQuals := boatrepo.NewCrewQualificationsRepo(boatDB)
+	stock := boatrepo.NewStockRepo(entities)
 
 	return &Controller{
 		Qualifications:     boatrepo.NewQualificationsRepo(boatDB),
 		CrewQualifications: crewQuals,
 		Tasks:              tasks,
-		TaskSvc:            boatservice.NewTaskService(tasks, crewQuals),
+		Stock:              stock,
+		TaskSvc:            boatservice.NewTaskService(tasks, crewQuals, stock),
 	}
 }

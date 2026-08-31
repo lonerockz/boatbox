@@ -17,6 +17,28 @@ import (
 	_ "github.com/sysadminsmedia/homebox/backend/pkgs/cgofreesqlite"
 )
 
+// fakeStock stands in for upstream's inventory so the task rules can be tested
+// without standing up their ent client. Quantities default to zero, which is
+// what "not aboard" looks like.
+type fakeStock struct {
+	quantities map[uuid.UUID]float64
+	consumed   map[uuid.UUID]float64
+}
+
+func newFakeStock() *fakeStock {
+	return &fakeStock{quantities: map[uuid.UUID]float64{}, consumed: map[uuid.UUID]float64{}}
+}
+
+func (f *fakeStock) QuantityOf(_ context.Context, _, entityID uuid.UUID) (float64, string, error) {
+	return f.quantities[entityID], "part-" + entityID.String()[:8], nil
+}
+
+func (f *fakeStock) Consume(_ context.Context, _, entityID uuid.UUID, used float64) error {
+	f.consumed[entityID] += used
+	f.quantities[entityID] -= used
+	return nil
+}
+
 func newService(t *testing.T) (*TaskService, *repo.QualificationsRepo, *repo.CrewQualificationsRepo, uuid.UUID) {
 	t.Helper()
 
@@ -43,7 +65,7 @@ func newService(t *testing.T) (*TaskService, *repo.QualificationsRepo, *repo.Cre
 
 	tasks := repo.NewTasksRepo(client)
 	crew := repo.NewCrewQualificationsRepo(client)
-	return NewTaskService(tasks, crew), repo.NewQualificationsRepo(client), crew, group
+	return NewTaskService(tasks, crew, newFakeStock()), repo.NewQualificationsRepo(client), crew, group
 }
 
 // TestGateBlocksUnqualifiedAssignment is the headline rule: you cannot put the

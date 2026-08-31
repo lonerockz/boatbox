@@ -16,14 +16,27 @@ import (
 // who does not currently hold the qualification it requires.
 var ErrNotQualified = errors.New("crew member is not qualified for this task")
 
+// StockReader is the slice of inventory the task domain needs.
+//
+// An interface rather than the concrete repo so the service can be tested
+// without standing up upstream's entire ent client — the blocked-state logic is
+// worth testing on its own.
+type StockReader interface {
+	// QuantityOf returns how many are aboard, and the part's name.
+	QuantityOf(ctx context.Context, groupID, entityID uuid.UUID) (float64, string, error)
+	// Consume decrements stock. May take the count negative; see repo.StockRepo.
+	Consume(ctx context.Context, groupID, entityID uuid.UUID, used float64) error
+}
+
 // TaskService applies the rules that sit above plain task CRUD.
 type TaskService struct {
 	tasks *repo.TasksRepo
 	crew  *repo.CrewQualificationsRepo
+	stock StockReader
 }
 
-func NewTaskService(tasks *repo.TasksRepo, crew *repo.CrewQualificationsRepo) *TaskService {
-	return &TaskService{tasks: tasks, crew: crew}
+func NewTaskService(tasks *repo.TasksRepo, crew *repo.CrewQualificationsRepo, stock StockReader) *TaskService {
+	return &TaskService{tasks: tasks, crew: crew, stock: stock}
 }
 
 // checkQualified enforces the gate.
@@ -55,6 +68,10 @@ func (s *TaskService) checkQualified(ctx context.Context, groupID uuid.UUID, ass
 }
 
 // Create adds a task, refusing an assignment the crew member is not qualified for.
+//
+// A new task has no children yet, so its parent cannot form a cycle — only the
+// self-reference case is possible, and that needs an ID we do not have until
+// after the insert. Update carries the full check.
 func (s *TaskService) Create(ctx context.Context, groupID uuid.UUID, data repo.TaskCreate) (repo.TaskOut, error) {
 	if err := s.checkQualified(ctx, groupID, data.AssignedUserID, data.RequiredQualificationID); err != nil {
 		return repo.TaskOut{}, err
@@ -62,10 +79,24 @@ func (s *TaskService) Create(ctx context.Context, groupID uuid.UUID, data repo.T
 	return s.tasks.Create(ctx, groupID, data)
 }
 
-// Update edits a task, applying the same gate.
+// Update edits a task, applying the qualification gate and the parent-cycle
+// guard.
 func (s *TaskService) Update(ctx context.Context, groupID, id uuid.UUID, data repo.TaskUpdate) (repo.TaskOut, error) {
 	if err := s.checkQualified(ctx, groupID, data.AssignedUserID, data.RequiredQualificationID); err != nil {
 		return repo.TaskOut{}, err
 	}
+	if data.ParentTaskID != nil {
+		if err := s.checkParentCycle(ctx, groupID, id, *data.ParentTaskID); err != nil {
+			return repo.TaskOut{}, err
+		}
+	}
 	return s.tasks.Update(ctx, groupID, id, data)
+}
+
+// AddDependency records that a task waits for another, rejecting cycles.
+func (s *TaskService) AddDependency(ctx context.Context, groupID, taskID, dependsOnID uuid.UUID) (repo.TaskDependencyOut, error) {
+	if err := s.checkDependencyCycle(ctx, groupID, taskID, dependsOnID); err != nil {
+		return repo.TaskDependencyOut{}, err
+	}
+	return s.tasks.AddDependency(ctx, groupID, taskID, dependsOnID)
 }

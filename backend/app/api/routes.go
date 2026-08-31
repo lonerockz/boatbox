@@ -138,7 +138,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 
 		// boatbox: crew/task domain. Reuses the same userMW chain, so group
 		// scoping and auth behave exactly as they do for inventory routes.
-		boatCtrl := boat.NewController(a.boatDB)
+		boatCtrl := boat.NewController(a.boatDB, a.repos.Entities)
 		r.Get("/boat/qualifications", chain.ToHandlerFunc(boatCtrl.HandleQualificationsGetAll(), userMW...))
 		r.Post("/boat/qualifications", chain.ToHandlerFunc(boatCtrl.HandleQualificationsCreate(), userMW...))
 		r.Get("/boat/qualifications/{id}", chain.ToHandlerFunc(boatCtrl.HandleQualificationGet(), userMW...))

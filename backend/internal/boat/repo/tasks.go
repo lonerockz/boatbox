@@ -27,6 +27,12 @@ type TaskOut struct {
 	AssignedUserID          *uuid.UUID `json:"assignedUserId"`
 	RequiredQualificationID *uuid.UUID `json:"requiredQualificationId"`
 
+	// ParentTaskID is null for a top-level task. There is no separate
+	// "is a subtask" flag.
+	ParentTaskID *uuid.UUID `json:"parentTaskId"`
+
+	Cost float64 `json:"cost"`
+
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
 }
@@ -40,6 +46,8 @@ type TaskCreate struct {
 	EntityID                *uuid.UUID `json:"entityId"`
 	AssignedUserID          *uuid.UUID `json:"assignedUserId"`
 	RequiredQualificationID *uuid.UUID `json:"requiredQualificationId"`
+	ParentTaskID            *uuid.UUID `json:"parentTaskId"`
+	Cost                    float64    `json:"cost"`
 }
 
 // TaskUpdate is the mutable subset of a task.
@@ -52,6 +60,8 @@ type TaskUpdate struct {
 	EntityID                *uuid.UUID `json:"entityId"`
 	AssignedUserID          *uuid.UUID `json:"assignedUserId"`
 	RequiredQualificationID *uuid.UUID `json:"requiredQualificationId"`
+	ParentTaskID            *uuid.UUID `json:"parentTaskId"`
+	Cost                    float64    `json:"cost"`
 }
 
 // TaskQuery filters a task listing. Zero values mean "no filter".
@@ -88,6 +98,8 @@ func mapTask(t *ent.Task) TaskOut {
 		EntityID:                t.EntityID,
 		AssignedUserID:          t.AssignedUserID,
 		RequiredQualificationID: t.RequiredQualificationID,
+		ParentTaskID:            t.ParentTaskID,
+		Cost:                    t.Cost,
 		CreatedAt:               t.CreatedAt,
 		UpdatedAt:               t.UpdatedAt,
 	}
@@ -164,7 +176,9 @@ func (r *TasksRepo) Create(ctx context.Context, groupID uuid.UUID, data TaskCrea
 		SetNillableDueDate(data.DueDate).
 		SetNillableEntityID(data.EntityID).
 		SetNillableAssignedUserID(data.AssignedUserID).
-		SetNillableRequiredQualificationID(data.RequiredQualificationID)
+		SetNillableRequiredQualificationID(data.RequiredQualificationID).
+		SetNillableParentTaskID(data.ParentTaskID).
+		SetCost(data.Cost)
 
 	if data.Priority != "" {
 		q = q.SetPriority(task.Priority(data.Priority))
@@ -193,8 +207,13 @@ func (r *TasksRepo) Update(ctx context.Context, groupID, id uuid.UUID, data Task
 		SetNillableDueDate(data.DueDate).
 		SetNillableEntityID(data.EntityID).
 		SetNillableAssignedUserID(data.AssignedUserID).
-		SetNillableRequiredQualificationID(data.RequiredQualificationID)
+		SetNillableRequiredQualificationID(data.RequiredQualificationID).
+		SetNillableParentTaskID(data.ParentTaskID).
+		SetCost(data.Cost)
 
+	if data.ParentTaskID == nil {
+		q = q.ClearParentTaskID()
+	}
 	if data.DueDate == nil {
 		q = q.ClearDueDate()
 	}
