@@ -250,7 +250,6 @@
   import MdiQrcodeScan from "~icons/mdi/qrcode-scan";
   import MdiAccount from "~icons/mdi/account";
   import MdiCog from "~icons/mdi/cog";
-  import MdiWrench from "~icons/mdi/wrench";
   import MdiPlus from "~icons/mdi/plus";
   import MdiLogout from "~icons/mdi/logout";
   import MdiFileDocumentMultiple from "~icons/mdi/file-document-multiple";
@@ -451,13 +450,12 @@
       name: computed(() => t("menu.templates")),
       to: "/templates",
     },
-    {
-      icon: MdiWrench,
-      id: 5,
-      active: computed(() => route.path === "/maintenance"),
-      name: computed(() => t("menu.maintenance")),
-      to: "/maintenance",
-    },
+    // boatbox: upstream's Maintenance is hidden, not removed. Boatbox has one
+    // kind of work item - a Task - which carries an assignee, a qualification
+    // gate, prerequisites, sub-tasks and parts. Two places to record work means
+    // a job recorded in the wrong one is a job nobody does. The routes, API and
+    // tables all still exist, so this is reversible and upstream merges do not
+    // fight us.
     {
       icon: MdiAccount,
       id: 6,

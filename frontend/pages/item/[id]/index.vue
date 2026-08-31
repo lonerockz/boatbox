@@ -465,11 +465,9 @@
         name: "global.details",
         to: `/item/${itemId.value}`,
       },
-      {
-        id: "log",
-        name: "global.maintenance",
-        to: `/item/${itemId.value}/maintenance`,
-      },
+      // boatbox: maintenance is superseded by Tasks, which can link to this
+      // item and additionally carry an assignee, prerequisites and parts.
+      // Hidden rather than deleted - see layouts/default.vue.
       {
         id: "edit",
         name: "global.edit",
