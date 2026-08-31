@@ -73,6 +73,14 @@ export enum AttachmentType {
   TypeThumbnail = "thumbnail",
 }
 
+export interface BoatTaskDependencyCreate {
+  dependsOnTaskId: string;
+}
+
+export interface BoatTaskPartsSet {
+  parts: TaskPartRequirementSet[];
+}
+
 export interface CurrenciesCurrency {
   code: string;
   decimals: number;
@@ -1276,6 +1284,13 @@ export interface TaskComplete {
   completedAt: string;
   /** @maxLength 2500 */
   notes: string;
+  /**
+   * PartsUsed is what was actually consumed, which the crew confirms at
+   * completion time. The UI pre-fills it from the task's requirements, but it
+   * is deliberately free to disagree with them: they may use fewer, more, or
+   * something nobody anticipated.
+   */
+  partsUsed: TaskPartUsed[];
 }
 
 export interface TaskCompletionOut {
@@ -1288,19 +1303,31 @@ export interface TaskCompletionOut {
 
 export interface TaskCreate {
   assignedUserId: string;
+  cost: number;
   /** @maxLength 2500 */
   description: string;
   dueDate: string;
   entityId: string;
+  parentTaskId: string;
   priority: string;
   requiredQualificationId: string;
   /** @maxLength 255 */
   title: string;
 }
 
+export interface TaskDependencyOut {
+  dependsOnStatus: string;
+  dependsOnTaskId: string;
+  /** Denormalised for display so the UI need not re-fetch every prerequisite. */
+  dependsOnTitle: string;
+  id: string;
+  taskId: string;
+}
+
 export interface TaskOut {
   assignedUserId: string;
   completedAt: string;
+  cost: number;
   createdAt: Date | string;
   description: string;
   dueDate: string;
@@ -1310,6 +1337,11 @@ export interface TaskOut {
    */
   entityId: string;
   id: string;
+  /**
+   * ParentTaskID is null for a top-level task. There is no separate
+   * "is a subtask" flag.
+   */
+  parentTaskId: string;
   priority: string;
   requiredQualificationId: string;
   status: string;
@@ -1317,12 +1349,42 @@ export interface TaskOut {
   updatedAt: Date | string;
 }
 
+export interface TaskPartRequirementOut {
+  entityId: string;
+  /**
+   * EntityName is filled by the caller from the inventory domain; the parts
+   * table holds only the UUID, since there is no join across ent packages.
+   */
+  entityName: string;
+  id: string;
+  quantity: number;
+  taskId: string;
+}
+
+export interface TaskPartRequirementSet {
+  entityId: string;
+  quantity: number;
+}
+
+export interface TaskPartUsageOut {
+  entityId: string;
+  id: string;
+  quantity: number;
+}
+
+export interface TaskPartUsed {
+  entityId: string;
+  quantity: number;
+}
+
 export interface TaskUpdate {
   assignedUserId: string;
+  cost: number;
   /** @maxLength 2500 */
   description: string;
   dueDate: string;
   entityId: string;
+  parentTaskId: string;
   priority: string;
   requiredQualificationId: string;
   status: string;
@@ -1397,6 +1459,38 @@ export interface ValueOverTimeEntry {
   date: Date | string;
   name: string;
   value: number;
+}
+
+export interface ServiceBlockedReasons {
+  /** Prerequisites not yet done or cancelled. */
+  dependencies: ServiceBlockingTask[];
+  /** Required parts with less on hand than the job needs. */
+  parts: ServiceBlockingPart[];
+  /** Children still open. */
+  subtasks: ServiceBlockingTask[];
+}
+
+export interface ServiceBlockingPart {
+  available: number;
+  entityId: string;
+  name: string;
+  required: number;
+}
+
+export interface ServiceBlockingTask {
+  id: string;
+  status: string;
+  title: string;
+}
+
+export interface ServiceCompletionResult {
+  completion: TaskCompletionOut;
+  /**
+   * StockWarnings names parts whose inventory count could not be adjusted.
+   * The work is recorded regardless; only the count is wrong, and a human can
+   * correct that. rted rather than swallowed.
+   */
+  stockWarnings: string[];
 }
 
 export interface Latest {

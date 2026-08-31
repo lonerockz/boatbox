@@ -19,6 +19,10 @@ func mapDomainError(err error) error {
 	switch {
 	case err == nil:
 		return nil
+	case errors.Is(err, boatservice.ErrCircularDependency),
+		errors.Is(err, boatservice.ErrSelfReference):
+		// Well-formed request, impossible graph.
+		return validate.NewRequestError(err, http.StatusUnprocessableEntity)
 	case errors.Is(err, boatservice.ErrNotQualified):
 		// 422 rather than 400: the request is well-formed, but the boat's rules
 		// forbid it.

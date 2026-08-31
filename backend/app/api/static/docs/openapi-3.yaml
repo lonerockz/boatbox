@@ -124,6 +124,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.PaginationResult-repo_EntitySummary"
+  "/v1/boat/completions/{id}/parts":
+    get:
+      security:
+        - Bearer: []
+      description: What one completion actually consumed.
+      tags:
+        - Boat
+      summary: Get Parts Used
+      parameters:
+        - description: Completion ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/repo.TaskPartUsageOut"
   /v1/boat/crew-qualifications:
     get:
       security:
@@ -177,6 +201,23 @@ paths:
       summary: Revoke a Crew Sign-off
       parameters:
         - description: Crew Qualification ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+  "/v1/boat/dependencies/{id}":
+    delete:
+      security:
+        - Bearer: []
+      tags:
+        - Boat
+      summary: Remove Task Prerequisite
+      parameters:
+        - description: Dependency ID
           name: id
           in: path
           required: true
@@ -381,6 +422,29 @@ paths:
       responses:
         "204":
           description: No Content
+  "/v1/boat/tasks/{id}/blocked":
+    get:
+      security:
+        - Bearer: []
+      description: Unmet prerequisites, open sub-tasks, and short parts. Advisory only
+        — a blocked task can still be completed.
+      tags:
+        - Boat
+      summary: Why a Task Is Blocked
+      parameters:
+        - description: Task ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/service.BlockedReasons"
   "/v1/boat/tasks/{id}/complete":
     post:
       security:
@@ -409,7 +473,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/repo.TaskCompletionOut"
+                $ref: "#/components/schemas/service.CompletionResult"
   "/v1/boat/tasks/{id}/completions":
     get:
       security:
@@ -434,6 +498,129 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/repo.TaskCompletionOut"
+  "/v1/boat/tasks/{id}/dependencies":
+    get:
+      security:
+        - Bearer: []
+      description: Tasks that must happen before this one.
+      tags:
+        - Boat
+      summary: Get Task Prerequisites
+      parameters:
+        - description: Task ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/repo.TaskDependencyOut"
+    post:
+      security:
+        - Bearer: []
+      description: Records ordering. Rejected with 422 if it would create a cycle.
+      tags:
+        - Boat
+      summary: Add Task Prerequisite
+      parameters:
+        - description: Task ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/boat.TaskDependencyCreate"
+        description: Prerequisite
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.TaskDependencyOut"
+  "/v1/boat/tasks/{id}/parts":
+    get:
+      security:
+        - Bearer: []
+      description: Parts the job is expected to need, with the name and quantity aboard.
+      tags:
+        - Boat
+      summary: Get Required Parts
+      parameters:
+        - description: Task ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/repo.TaskPartRequirementOut"
+    put:
+      security:
+        - Bearer: []
+      description: Replaces the task's parts list wholesale.
+      tags:
+        - Boat
+      summary: Set Required Parts
+      parameters:
+        - description: Task ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/boat.TaskPartsSet"
+        description: Parts
+        required: true
+      responses:
+        "204":
+          description: No Content
+  "/v1/boat/tasks/{id}/subtasks":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Boat
+      summary: Get Sub-tasks
+      parameters:
+        - description: Task ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/repo.TaskOut"
   /v1/currency:
     get:
       tags:
@@ -2373,6 +2560,20 @@ components:
         - RoleAdmin
         - RoleUser
         - RoleAttachments
+    boat.TaskDependencyCreate:
+      type: object
+      required:
+        - dependsOnTaskId
+      properties:
+        dependsOnTaskId:
+          type: string
+    boat.TaskPartsSet:
+      type: object
+      properties:
+        parts:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.TaskPartRequirementSet"
     currencies.Currency:
       type: object
       properties:
@@ -4424,6 +4625,18 @@ components:
         notes:
           type: string
           maxLength: 2500
+        partsUsed:
+          description: >-
+            PartsUsed is what was actually consumed, which the crew confirms at
+
+            completion time. The UI pre-fills it from the task's requirements, but it
+
+            is deliberately free to disagree with them: they may use fewer, more, or
+
+            something nobody anticipated.
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.TaskPartUsed"
     repo.TaskCompletionOut:
       type: object
       properties:
@@ -4444,12 +4657,16 @@ components:
       properties:
         assignedUserId:
           type: string
+        cost:
+          type: number
         description:
           type: string
           maxLength: 2500
         dueDate:
           type: string
         entityId:
+          type: string
+        parentTaskId:
           type: string
         priority:
           type: string
@@ -4458,6 +4675,21 @@ components:
         title:
           type: string
           maxLength: 255
+    repo.TaskDependencyOut:
+      type: object
+      properties:
+        dependsOnStatus:
+          type: string
+        dependsOnTaskId:
+          type: string
+        dependsOnTitle:
+          description: Denormalised for display so the UI need not re-fetch every
+            prerequisite.
+          type: string
+        id:
+          type: string
+        taskId:
+          type: string
     repo.TaskOut:
       type: object
       properties:
@@ -4465,6 +4697,8 @@ components:
           type: string
         completedAt:
           type: string
+        cost:
+          type: number
         createdAt:
           type: string
         description:
@@ -4480,6 +4714,11 @@ components:
           type: string
         id:
           type: string
+        parentTaskId:
+          description: |-
+            ParentTaskID is null for a top-level task. There is no separate
+            "is a subtask" flag.
+          type: string
         priority:
           type: string
         requiredQualificationId:
@@ -4490,6 +4729,51 @@ components:
           type: string
         updatedAt:
           type: string
+    repo.TaskPartRequirementOut:
+      type: object
+      properties:
+        entityId:
+          type: string
+        entityName:
+          description: >-
+            EntityName is filled by the caller from the inventory domain; the
+            parts
+
+            table holds only the UUID, since there is no join across ent packages.
+          type: string
+        id:
+          type: string
+        quantity:
+          type: number
+        taskId:
+          type: string
+    repo.TaskPartRequirementSet:
+      type: object
+      required:
+        - entityId
+      properties:
+        entityId:
+          type: string
+        quantity:
+          type: number
+    repo.TaskPartUsageOut:
+      type: object
+      properties:
+        entityId:
+          type: string
+        id:
+          type: string
+        quantity:
+          type: number
+    repo.TaskPartUsed:
+      type: object
+      required:
+        - entityId
+      properties:
+        entityId:
+          type: string
+        quantity:
+          type: number
     repo.TaskUpdate:
       type: object
       required:
@@ -4497,12 +4781,16 @@ components:
       properties:
         assignedUserId:
           type: string
+        cost:
+          type: number
         description:
           type: string
           maxLength: 2500
         dueDate:
           type: string
         entityId:
+          type: string
+        parentTaskId:
           type: string
         priority:
           type: string
@@ -4627,6 +4915,60 @@ components:
           type: string
         value:
           type: number
+    service.BlockedReasons:
+      type: object
+      properties:
+        dependencies:
+          description: Prerequisites not yet done or cancelled.
+          type: array
+          items:
+            $ref: "#/components/schemas/service.BlockingTask"
+        parts:
+          description: Required parts with less on hand than the job needs.
+          type: array
+          items:
+            $ref: "#/components/schemas/service.BlockingPart"
+        subtasks:
+          description: Children still open.
+          type: array
+          items:
+            $ref: "#/components/schemas/service.BlockingTask"
+    service.BlockingPart:
+      type: object
+      properties:
+        available:
+          type: number
+        entityId:
+          type: string
+        name:
+          type: string
+        required:
+          type: number
+    service.BlockingTask:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+        title:
+          type: string
+    service.CompletionResult:
+      type: object
+      properties:
+        completion:
+          $ref: "#/components/schemas/repo.TaskCompletionOut"
+        stockWarnings:
+          description: >-
+            StockWarnings names parts whose inventory count could not be
+            adjusted.
+
+            The work is recorded regardless; only the count is wrong, and a human can
+
+            correct that. Reported rather than swallowed.
+          type: array
+          items:
+            type: string
     services.Latest:
       type: object
       properties:

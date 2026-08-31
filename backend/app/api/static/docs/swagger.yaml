@@ -30,6 +30,20 @@ definitions:
     - RoleAdmin
     - RoleUser
     - RoleAttachments
+  boat.TaskDependencyCreate:
+    properties:
+      dependsOnTaskId:
+        type: string
+    required:
+    - dependsOnTaskId
+    type: object
+  boat.TaskPartsSet:
+    properties:
+      parts:
+        items:
+          $ref: '#/definitions/repo.TaskPartRequirementSet'
+        type: array
+    type: object
   currencies.Currency:
     properties:
       code:
@@ -2057,6 +2071,15 @@ definitions:
       notes:
         maxLength: 2500
         type: string
+      partsUsed:
+        description: |-
+          PartsUsed is what was actually consumed, which the crew confirms at
+          completion time. The UI pre-fills it from the task's requirements, but it
+          is deliberately free to disagree with them: they may use fewer, more, or
+          something nobody anticipated.
+        items:
+          $ref: '#/definitions/repo.TaskPartUsed'
+        type: array
     type: object
   repo.TaskCompletionOut:
     properties:
@@ -2075,12 +2098,16 @@ definitions:
     properties:
       assignedUserId:
         type: string
+      cost:
+        type: number
       description:
         maxLength: 2500
         type: string
       dueDate:
         type: string
       entityId:
+        type: string
+      parentTaskId:
         type: string
       priority:
         type: string
@@ -2092,12 +2119,28 @@ definitions:
     required:
     - title
     type: object
+  repo.TaskDependencyOut:
+    properties:
+      dependsOnStatus:
+        type: string
+      dependsOnTaskId:
+        type: string
+      dependsOnTitle:
+        description: Denormalised for display so the UI need not re-fetch every prerequisite.
+        type: string
+      id:
+        type: string
+      taskId:
+        type: string
+    type: object
   repo.TaskOut:
     properties:
       assignedUserId:
         type: string
       completedAt:
         type: string
+      cost:
+        type: number
       createdAt:
         type: string
       description:
@@ -2111,6 +2154,11 @@ definitions:
         type: string
       id:
         type: string
+      parentTaskId:
+        description: |-
+          ParentTaskID is null for a top-level task. There is no separate
+          "is a subtask" flag.
+        type: string
       priority:
         type: string
       requiredQualificationId:
@@ -2122,16 +2170,63 @@ definitions:
       updatedAt:
         type: string
     type: object
+  repo.TaskPartRequirementOut:
+    properties:
+      entityId:
+        type: string
+      entityName:
+        description: |-
+          EntityName is filled by the caller from the inventory domain; the parts
+          table holds only the UUID, since there is no join across ent packages.
+        type: string
+      id:
+        type: string
+      quantity:
+        type: number
+      taskId:
+        type: string
+    type: object
+  repo.TaskPartRequirementSet:
+    properties:
+      entityId:
+        type: string
+      quantity:
+        type: number
+    required:
+    - entityId
+    type: object
+  repo.TaskPartUsageOut:
+    properties:
+      entityId:
+        type: string
+      id:
+        type: string
+      quantity:
+        type: number
+    type: object
+  repo.TaskPartUsed:
+    properties:
+      entityId:
+        type: string
+      quantity:
+        type: number
+    required:
+    - entityId
+    type: object
   repo.TaskUpdate:
     properties:
       assignedUserId:
         type: string
+      cost:
+        type: number
       description:
         maxLength: 2500
         type: string
       dueDate:
         type: string
       entityId:
+        type: string
+      parentTaskId:
         type: string
       priority:
         type: string
@@ -2258,6 +2353,57 @@ definitions:
         type: string
       value:
         type: number
+    type: object
+  service.BlockedReasons:
+    properties:
+      dependencies:
+        description: Prerequisites not yet done or cancelled.
+        items:
+          $ref: '#/definitions/service.BlockingTask'
+        type: array
+      parts:
+        description: Required parts with less on hand than the job needs.
+        items:
+          $ref: '#/definitions/service.BlockingPart'
+        type: array
+      subtasks:
+        description: Children still open.
+        items:
+          $ref: '#/definitions/service.BlockingTask'
+        type: array
+    type: object
+  service.BlockingPart:
+    properties:
+      available:
+        type: number
+      entityId:
+        type: string
+      name:
+        type: string
+      required:
+        type: number
+    type: object
+  service.BlockingTask:
+    properties:
+      id:
+        type: string
+      status:
+        type: string
+      title:
+        type: string
+    type: object
+  service.CompletionResult:
+    properties:
+      completion:
+        $ref: '#/definitions/repo.TaskCompletionOut'
+      stockWarnings:
+        description: |-
+          StockWarnings names parts whose inventory count could not be adjusted.
+          The work is recorded regardless; only the count is wrong, and a human can
+          correct that. Reported rather than swallowed.
+        items:
+          type: string
+        type: array
     type: object
   services.Latest:
     properties:
@@ -2627,6 +2773,29 @@ paths:
       summary: Get Item by Asset ID
       tags:
       - Items
+  /v1/boat/completions/{id}/parts:
+    get:
+      description: What one completion actually consumed.
+      parameters:
+      - description: Completion ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/repo.TaskPartUsageOut'
+            type: array
+      security:
+      - Bearer: []
+      summary: Get Parts Used
+      tags:
+      - Boat
   /v1/boat/crew-qualifications:
     get:
       description: Who is signed off on what, with expiry. Pass userId to filter.
@@ -2686,6 +2855,24 @@ paths:
       security:
       - Bearer: []
       summary: Revoke a Crew Sign-off
+      tags:
+      - Boat
+  /v1/boat/dependencies/{id}:
+    delete:
+      parameters:
+      - description: Dependency ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Remove Task Prerequisite
       tags:
       - Boat
   /v1/boat/qualifications:
@@ -2878,6 +3065,28 @@ paths:
       summary: Update Task
       tags:
       - Boat
+  /v1/boat/tasks/{id}/blocked:
+    get:
+      description: Unmet prerequisites, open sub-tasks, and short parts. Advisory
+        only — a blocked task can still be completed.
+      parameters:
+      - description: Task ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/service.BlockedReasons'
+      security:
+      - Bearer: []
+      summary: Why a Task Is Blocked
+      tags:
+      - Boat
   /v1/boat/tasks/{id}/complete:
     post:
       description: Marks the task done and records who did it, in one transaction.
@@ -2899,7 +3108,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/repo.TaskCompletionOut'
+            $ref: '#/definitions/service.CompletionResult'
       security:
       - Bearer: []
       summary: Complete Task
@@ -2926,6 +3135,124 @@ paths:
       security:
       - Bearer: []
       summary: Get Task History
+      tags:
+      - Boat
+  /v1/boat/tasks/{id}/dependencies:
+    get:
+      description: Tasks that must happen before this one.
+      parameters:
+      - description: Task ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/repo.TaskDependencyOut'
+            type: array
+      security:
+      - Bearer: []
+      summary: Get Task Prerequisites
+      tags:
+      - Boat
+    post:
+      description: Records ordering. Rejected with 422 if it would create a cycle.
+      parameters:
+      - description: Task ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Prerequisite
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/boat.TaskDependencyCreate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.TaskDependencyOut'
+      security:
+      - Bearer: []
+      summary: Add Task Prerequisite
+      tags:
+      - Boat
+  /v1/boat/tasks/{id}/parts:
+    get:
+      description: Parts the job is expected to need, with the name and quantity aboard.
+      parameters:
+      - description: Task ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/repo.TaskPartRequirementOut'
+            type: array
+      security:
+      - Bearer: []
+      summary: Get Required Parts
+      tags:
+      - Boat
+    put:
+      description: Replaces the task's parts list wholesale.
+      parameters:
+      - description: Task ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Parts
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/boat.TaskPartsSet'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Set Required Parts
+      tags:
+      - Boat
+  /v1/boat/tasks/{id}/subtasks:
+    get:
+      parameters:
+      - description: Task ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/repo.TaskOut'
+            type: array
+      security:
+      - Bearer: []
+      summary: Get Sub-tasks
       tags:
       - Boat
   /v1/currency:

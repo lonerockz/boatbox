@@ -21,9 +21,21 @@ type TaskCompletionOut struct {
 	Notes             string     `json:"notes"`
 }
 
+// TaskPartUsed is one line of "what we actually used".
+type TaskPartUsed struct {
+	EntityID uuid.UUID `json:"entityId" validate:"required"`
+	Quantity float64   `json:"quantity"`
+}
+
 // TaskComplete is the payload for finishing a task.
 type TaskComplete struct {
 	Notes string `json:"notes" validate:"max=2500"`
+
+	// PartsUsed is what was actually consumed, which the crew confirms at
+	// completion time. The UI pre-fills it from the task's requirements, but it
+	// is deliberately free to disagree with them: they may use fewer, more, or
+	// something nobody anticipated.
+	PartsUsed []TaskPartUsed `json:"partsUsed"`
 	// CompletedAt allows logging work done earlier — offline on passage, the
 	// entry often gets made after the fact. Defaults to now when nil.
 	CompletedAt *time.Time `json:"completedAt"`
@@ -74,6 +86,23 @@ func (r *TasksRepo) Complete(
 		Save(ctx)
 	if err != nil {
 		return TaskCompletionOut{}, rollback(tx, err)
+	}
+
+	// Usage rows join the same transaction as the completion and the status
+	// flip. A completion whose parts list went missing would understate what the
+	// job consumed, and the stock would never be reconciled.
+	for _, part := range data.PartsUsed {
+		if part.Quantity == 0 {
+			continue // "considered it, used none" is not a record worth keeping
+		}
+		if err := tx.TaskPartUsage.Create().
+			SetGroupID(groupID).
+			SetTaskCompletionID(row.ID).
+			SetEntityID(part.EntityID).
+			SetQuantity(part.Quantity).
+			Exec(ctx); err != nil {
+			return TaskCompletionOut{}, rollback(tx, err)
+		}
 	}
 
 	if err := tx.Task.UpdateOneID(taskID).

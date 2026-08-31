@@ -7,6 +7,7 @@ import (
 	"github.com/hay-kot/httpkit/errchain"
 
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/service"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/web/adapters"
 )
@@ -137,15 +138,16 @@ func (ctrl *Controller) HandleTaskDelete() errchain.HandlerFunc {
 //	@Produce		json
 //	@Param			id		path		string				true	"Task ID"
 //	@Param			payload	body		repo.TaskComplete	true	"Completion Data"
-//	@Success		201		{object}	repo.TaskCompletionOut
+//	@Success		201		{object}	service.CompletionResult
 //	@Router			/v1/boat/tasks/{id}/complete [POST]
 //	@Security		Bearer
 func (ctrl *Controller) HandleTaskComplete() errchain.HandlerFunc {
-	fn := func(r *http.Request, ID uuid.UUID, data repo.TaskComplete) (repo.TaskCompletionOut, error) {
+	fn := func(r *http.Request, ID uuid.UUID, data repo.TaskComplete) (service.CompletionResult, error) {
 		auth := services.NewContext(r.Context())
 		// The acting user is the one who did the work.
 		uid := auth.UID
-		return ctrl.Tasks.Complete(auth, auth.GID, ID, &uid, data)
+		out, err := ctrl.TaskSvc.Complete(auth, auth.GID, ID, &uid, data)
+		return out, mapDomainError(err)
 	}
 
 	return adapters.ActionID("id", fn, http.StatusCreated)

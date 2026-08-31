@@ -211,6 +211,43 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/boat/completions/{id}/parts": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "What one completion actually consumed.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Boat"
+                ],
+                "summary": "Get Parts Used",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Completion ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/repo.TaskPartUsageOut"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/boat/crew-qualifications": {
             "get": {
                 "security": [
@@ -299,6 +336,36 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "description": "Crew Qualification ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/boat/dependencies/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Boat"
+                ],
+                "summary": "Remove Task Prerequisite",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Dependency ID",
                         "name": "id",
                         "in": "path",
                         "required": true
@@ -621,6 +688,40 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/boat/tasks/{id}/blocked": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Unmet prerequisites, open sub-tasks, and short parts. Advisory only — a blocked task can still be completed.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Boat"
+                ],
+                "summary": "Why a Task Is Blocked",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Task ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/service.BlockedReasons"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/boat/tasks/{id}/complete": {
             "post": {
                 "security": [
@@ -658,7 +759,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/repo.TaskCompletionOut"
+                            "$ref": "#/definitions/service.CompletionResult"
                         }
                     }
                 }
@@ -695,6 +796,195 @@ const docTemplate = `{
                             "type": "array",
                             "items": {
                                 "$ref": "#/definitions/repo.TaskCompletionOut"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/boat/tasks/{id}/dependencies": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Tasks that must happen before this one.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Boat"
+                ],
+                "summary": "Get Task Prerequisites",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Task ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/repo.TaskDependencyOut"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Records ordering. Rejected with 422 if it would create a cycle.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Boat"
+                ],
+                "summary": "Add Task Prerequisite",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Task ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Prerequisite",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/boat.TaskDependencyCreate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.TaskDependencyOut"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/boat/tasks/{id}/parts": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Parts the job is expected to need, with the name and quantity aboard.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Boat"
+                ],
+                "summary": "Get Required Parts",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Task ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/repo.TaskPartRequirementOut"
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Replaces the task's parts list wholesale.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Boat"
+                ],
+                "summary": "Set Required Parts",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Task ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Parts",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/boat.TaskPartsSet"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/boat/tasks/{id}/subtasks": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Boat"
+                ],
+                "summary": "Get Sub-tasks",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Task ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/repo.TaskOut"
                             }
                         }
                     }
@@ -3704,6 +3994,28 @@ const docTemplate = `{
                 "RoleAttachments"
             ]
         },
+        "boat.TaskDependencyCreate": {
+            "type": "object",
+            "required": [
+                "dependsOnTaskId"
+            ],
+            "properties": {
+                "dependsOnTaskId": {
+                    "type": "string"
+                }
+            }
+        },
+        "boat.TaskPartsSet": {
+            "type": "object",
+            "properties": {
+                "parts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.TaskPartRequirementSet"
+                    }
+                }
+            }
+        },
         "currencies.Currency": {
             "type": "object",
             "properties": {
@@ -6645,6 +6957,13 @@ const docTemplate = `{
                 "notes": {
                     "type": "string",
                     "maxLength": 2500
+                },
+                "partsUsed": {
+                    "description": "PartsUsed is what was actually consumed, which the crew confirms at\ncompletion time. The UI pre-fills it from the task's requirements, but it\nis deliberately free to disagree with them: they may use fewer, more, or\nsomething nobody anticipated.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.TaskPartUsed"
+                    }
                 }
             }
         },
@@ -6677,6 +6996,9 @@ const docTemplate = `{
                 "assignedUserId": {
                     "type": "string"
                 },
+                "cost": {
+                    "type": "number"
+                },
                 "description": {
                     "type": "string",
                     "maxLength": 2500
@@ -6685,6 +7007,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "entityId": {
+                    "type": "string"
+                },
+                "parentTaskId": {
                     "type": "string"
                 },
                 "priority": {
@@ -6699,6 +7024,27 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.TaskDependencyOut": {
+            "type": "object",
+            "properties": {
+                "dependsOnStatus": {
+                    "type": "string"
+                },
+                "dependsOnTaskId": {
+                    "type": "string"
+                },
+                "dependsOnTitle": {
+                    "description": "Denormalised for display so the UI need not re-fetch every prerequisite.",
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "taskId": {
+                    "type": "string"
+                }
+            }
+        },
         "repo.TaskOut": {
             "type": "object",
             "properties": {
@@ -6707,6 +7053,9 @@ const docTemplate = `{
                 },
                 "completedAt": {
                     "type": "string"
+                },
+                "cost": {
+                    "type": "number"
                 },
                 "createdAt": {
                     "type": "string"
@@ -6722,6 +7071,10 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "id": {
+                    "type": "string"
+                },
+                "parentTaskId": {
+                    "description": "ParentTaskID is null for a top-level task. There is no separate\n\"is a subtask\" flag.",
                     "type": "string"
                 },
                 "priority": {
@@ -6741,6 +7094,69 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.TaskPartRequirementOut": {
+            "type": "object",
+            "properties": {
+                "entityId": {
+                    "type": "string"
+                },
+                "entityName": {
+                    "description": "EntityName is filled by the caller from the inventory domain; the parts\ntable holds only the UUID, since there is no join across ent packages.",
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "number"
+                },
+                "taskId": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.TaskPartRequirementSet": {
+            "type": "object",
+            "required": [
+                "entityId"
+            ],
+            "properties": {
+                "entityId": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "number"
+                }
+            }
+        },
+        "repo.TaskPartUsageOut": {
+            "type": "object",
+            "properties": {
+                "entityId": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "number"
+                }
+            }
+        },
+        "repo.TaskPartUsed": {
+            "type": "object",
+            "required": [
+                "entityId"
+            ],
+            "properties": {
+                "entityId": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "number"
+                }
+            }
+        },
         "repo.TaskUpdate": {
             "type": "object",
             "required": [
@@ -6750,6 +7166,9 @@ const docTemplate = `{
                 "assignedUserId": {
                     "type": "string"
                 },
+                "cost": {
+                    "type": "number"
+                },
                 "description": {
                     "type": "string",
                     "maxLength": 2500
@@ -6758,6 +7177,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "entityId": {
+                    "type": "string"
+                },
+                "parentTaskId": {
                     "type": "string"
                 },
                 "priority": {
@@ -6948,6 +7370,78 @@ const docTemplate = `{
                 },
                 "value": {
                     "type": "number"
+                }
+            }
+        },
+        "service.BlockedReasons": {
+            "type": "object",
+            "properties": {
+                "dependencies": {
+                    "description": "Prerequisites not yet done or cancelled.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/service.BlockingTask"
+                    }
+                },
+                "parts": {
+                    "description": "Required parts with less on hand than the job needs.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/service.BlockingPart"
+                    }
+                },
+                "subtasks": {
+                    "description": "Children still open.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/service.BlockingTask"
+                    }
+                }
+            }
+        },
+        "service.BlockingPart": {
+            "type": "object",
+            "properties": {
+                "available": {
+                    "type": "number"
+                },
+                "entityId": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "required": {
+                    "type": "number"
+                }
+            }
+        },
+        "service.BlockingTask": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "service.CompletionResult": {
+            "type": "object",
+            "properties": {
+                "completion": {
+                    "$ref": "#/definitions/repo.TaskCompletionOut"
+                },
+                "stockWarnings": {
+                    "description": "StockWarnings names parts whose inventory count could not be adjusted.\nThe work is recorded regardless; only the count is wrong, and a human can\ncorrect that. Reported rather than swallowed.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
