@@ -2,6 +2,7 @@ package schema
 
 import (
 	"entgo.io/ent"
+	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 
@@ -30,6 +31,15 @@ func (Qualification) Fields() []ent.Field {
 		field.String("description").
 			MaxLen(1000).
 			Optional(),
+	}
+}
+
+func (Qualification) Edges() []ent.Edge {
+	return []ent.Edge{
+		// Back-reference so we can answer "is this qualification in use?"
+		// before offering to delete it.
+		edge.From("tasks", Task.Type).
+			Ref("required_qualification"),
 	}
 }
 

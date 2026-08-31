@@ -17,7 +17,7 @@ import (
 // newTestRepo builds a repo over a freshly migrated database, exercising the
 // same path production uses: raw *sql.DB -> goose migrations -> ent client on
 // that same DB.
-func newTestRepo(t *testing.T) (*QualificationsRepo, uuid.UUID, uuid.UUID) {
+func newTestClient(t *testing.T) (*ent.Client, uuid.UUID, uuid.UUID) {
 	t.Helper()
 
 	path := filepath.Join(t.TempDir(), "test.db")
@@ -46,6 +46,12 @@ func newTestRepo(t *testing.T) (*QualificationsRepo, uuid.UUID, uuid.UUID) {
 	client := ent.NewClient(ent.Driver(entsql.OpenDB("sqlite3", db)))
 	t.Cleanup(func() { _ = client.Close() })
 
+	return client, groupA, groupB
+}
+
+func newTestRepo(t *testing.T) (*QualificationsRepo, uuid.UUID, uuid.UUID) {
+	t.Helper()
+	client, groupA, groupB := newTestClient(t)
 	return NewQualificationsRepo(client), groupA, groupB
 }
 

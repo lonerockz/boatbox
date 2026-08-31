@@ -13,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/hay-kot/httpkit/errchain"
 	httpSwagger "github.com/swaggo/http-swagger/v2" // http-swagger middleware
+	"github.com/sysadminsmedia/homebox/backend/app/api/handlers/boat"
 	"github.com/sysadminsmedia/homebox/backend/app/api/handlers/debughandlers"
 	v1 "github.com/sysadminsmedia/homebox/backend/app/api/handlers/v1"
 	"github.com/sysadminsmedia/homebox/backend/app/api/providers"
@@ -134,6 +135,22 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/groups/invitations", chain.ToHandlerFunc(v1Ctrl.HandleGroupInvitationsCreate(), userMW...))
 		r.Delete("/groups/invitations/{id}", chain.ToHandlerFunc(v1Ctrl.HandleGroupInvitationsDelete(), userMW...))
 		r.Post("/groups/invitations/{id}", chain.ToHandlerFunc(v1Ctrl.HandleGroupInvitationsAccept(), userMW...))
+
+		// boatbox: crew/task domain. Reuses the same userMW chain, so group
+		// scoping and auth behave exactly as they do for inventory routes.
+		boatCtrl := boat.NewController(a.boatDB)
+		r.Get("/boat/qualifications", chain.ToHandlerFunc(boatCtrl.HandleQualificationsGetAll(), userMW...))
+		r.Post("/boat/qualifications", chain.ToHandlerFunc(boatCtrl.HandleQualificationsCreate(), userMW...))
+		r.Get("/boat/qualifications/{id}", chain.ToHandlerFunc(boatCtrl.HandleQualificationGet(), userMW...))
+		r.Delete("/boat/qualifications/{id}", chain.ToHandlerFunc(boatCtrl.HandleQualificationDelete(), userMW...))
+
+		r.Get("/boat/tasks", chain.ToHandlerFunc(boatCtrl.HandleTasksGetAll(), userMW...))
+		r.Post("/boat/tasks", chain.ToHandlerFunc(boatCtrl.HandleTasksCreate(), userMW...))
+		r.Get("/boat/tasks/{id}", chain.ToHandlerFunc(boatCtrl.HandleTaskGet(), userMW...))
+		r.Put("/boat/tasks/{id}", chain.ToHandlerFunc(boatCtrl.HandleTaskUpdate(), userMW...))
+		r.Delete("/boat/tasks/{id}", chain.ToHandlerFunc(boatCtrl.HandleTaskDelete(), userMW...))
+		r.Post("/boat/tasks/{id}/complete", chain.ToHandlerFunc(boatCtrl.HandleTaskComplete(), userMW...))
+		r.Get("/boat/tasks/{id}/completions", chain.ToHandlerFunc(boatCtrl.HandleTaskCompletions(), userMW...))
 
 		// Collection export/import (group-scoped)
 		r.Post("/group/exports", chain.ToHandlerFunc(v1Ctrl.HandleExportsCreate(), userMW...))

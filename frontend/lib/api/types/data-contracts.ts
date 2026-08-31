@@ -550,6 +550,8 @@ export interface EntPasswordResetTokens {
   updated_at: string;
   /** UsedAt holds the value of the "used_at" field. */
   used_at: string;
+  /** UserID holds the value of the "user_id" field. */
+  user_id: string;
 }
 
 export interface EntPasswordResetTokensEdges {
@@ -1172,6 +1174,19 @@ export interface PaginationResultEntitySummary {
   total: number;
 }
 
+export interface QualificationCreate {
+  /** @maxLength 1000 */
+  description: string;
+  /** @maxLength 255 */
+  name: string;
+}
+
+export interface QualificationOut {
+  description: string;
+  id: string;
+  name: string;
+}
+
 export interface TagCreate {
   color: string;
   /** @maxLength 1000 */
@@ -1223,6 +1238,68 @@ export interface TagUpdate {
    */
   name: string;
   parentId?: string | null;
+}
+
+export interface TaskComplete {
+  /**
+   * CompletedAt allows logging work done earlier — offline on passage, the
+   * entry often gets made after the fact. Defaults to now when nil.
+   */
+  completedAt: string;
+  /** @maxLength 2500 */
+  notes: string;
+}
+
+export interface TaskCompletionOut {
+  completedAt: string;
+  completedByUserId: string;
+  id: string;
+  notes: string;
+  taskId: string;
+}
+
+export interface TaskCreate {
+  assignedUserId: string;
+  /** @maxLength 2500 */
+  description: string;
+  dueDate: string;
+  entityId: string;
+  priority: string;
+  requiredQualificationId: string;
+  /** @maxLength 255 */
+  title: string;
+}
+
+export interface TaskOut {
+  assignedUserId: string;
+  completedAt: string;
+  createdAt: Date | string;
+  description: string;
+  dueDate: string;
+  /**
+   * EntityID is the inventory item or location this task concerns, if any.
+   * Resolving it to a name is the caller's job — it lives in the other domain.
+   */
+  entityId: string;
+  id: string;
+  priority: string;
+  requiredQualificationId: string;
+  status: string;
+  title: string;
+  updatedAt: Date | string;
+}
+
+export interface TaskUpdate {
+  assignedUserId: string;
+  /** @maxLength 2500 */
+  description: string;
+  dueDate: string;
+  entityId: string;
+  priority: string;
+  requiredQualificationId: string;
+  status: string;
+  /** @maxLength 255 */
+  title: string;
 }
 
 export interface TemplateField {

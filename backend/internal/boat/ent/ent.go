@@ -13,6 +13,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/qualification"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/task"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskcompletion"
 )
 
 // ent aliases to avoid import conflicts in user's code.
@@ -73,7 +75,9 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			qualification.Table: qualification.ValidColumn,
+			qualification.Table:  qualification.ValidColumn,
+			task.Table:           task.ValidColumn,
+			taskcompletion.Table: taskcompletion.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

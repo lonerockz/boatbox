@@ -14,6 +14,10 @@ type Tx struct {
 	config
 	// Qualification is the client for interacting with the Qualification builders.
 	Qualification *QualificationClient
+	// Task is the client for interacting with the Task builders.
+	Task *TaskClient
+	// TaskCompletion is the client for interacting with the TaskCompletion builders.
+	TaskCompletion *TaskCompletionClient
 
 	// lazily loaded.
 	client     *Client
@@ -146,6 +150,8 @@ func (tx *Tx) Client() *Client {
 
 func (tx *Tx) init() {
 	tx.Qualification = NewQualificationClient(tx.config)
+	tx.Task = NewTaskClient(tx.config)
+	tx.TaskCompletion = NewTaskCompletionClient(tx.config)
 }
 
 // txDriver wraps the given dialect.Tx with a nop dialect.Driver implementation.

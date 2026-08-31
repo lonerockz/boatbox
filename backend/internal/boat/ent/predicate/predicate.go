@@ -8,3 +8,9 @@ import (
 
 // Qualification is the predicate function for qualification builders.
 type Qualification func(*sql.Selector)
+
+// Task is the predicate function for task builders.
+type Task func(*sql.Selector)
+
+// TaskCompletion is the predicate function for taskcompletion builders.
+type TaskCompletion func(*sql.Selector)

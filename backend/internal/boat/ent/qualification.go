@@ -27,8 +27,29 @@ type Qualification struct {
 	// Name holds the value of the "name" field.
 	Name string `json:"name,omitempty"`
 	// Description holds the value of the "description" field.
-	Description  string `json:"description,omitempty"`
+	Description string `json:"description,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the QualificationQuery when eager-loading is set.
+	Edges        QualificationEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// QualificationEdges holds the relations/edges for other nodes in the graph.
+type QualificationEdges struct {
+	// Tasks holds the value of the tasks edge.
+	Tasks []*Task `json:"tasks,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [1]bool
+}
+
+// TasksOrErr returns the Tasks value or an error if the edge
+// was not loaded in eager-loading.
+func (e QualificationEdges) TasksOrErr() ([]*Task, error) {
+	if e.loadedTypes[0] {
+		return e.Tasks, nil
+	}
+	return nil, &NotLoadedError{edge: "tasks"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -104,6 +125,11 @@ func (_m *Qualification) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *Qualification) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryTasks queries the "tasks" edge of the Qualification entity.
+func (_m *Qualification) QueryTasks() *TaskQuery {
+	return NewQualificationClient(_m.config).QueryTasks(_m)
 }
 
 // Update returns a builder for updating this Qualification.

@@ -758,6 +758,9 @@ definitions:
       used_at:
         description: UsedAt holds the value of the "used_at" field.
         type: string
+      user_id:
+        description: UserID holds the value of the "user_id" field.
+        type: string
     type: object
   ent.PasswordResetTokensEdges:
     properties:
@@ -1892,6 +1895,26 @@ definitions:
       total:
         type: integer
     type: object
+  repo.QualificationCreate:
+    properties:
+      description:
+        maxLength: 1000
+        type: string
+      name:
+        maxLength: 255
+        type: string
+    required:
+    - name
+    type: object
+  repo.QualificationOut:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    type: object
   repo.TagCreate:
     properties:
       color:
@@ -1981,6 +2004,104 @@ definitions:
         x-nullable: true
     required:
     - name
+    type: object
+  repo.TaskComplete:
+    properties:
+      completedAt:
+        description: |-
+          CompletedAt allows logging work done earlier — offline on passage, the
+          entry often gets made after the fact. Defaults to now when nil.
+        type: string
+      notes:
+        maxLength: 2500
+        type: string
+    type: object
+  repo.TaskCompletionOut:
+    properties:
+      completedAt:
+        type: string
+      completedByUserId:
+        type: string
+      id:
+        type: string
+      notes:
+        type: string
+      taskId:
+        type: string
+    type: object
+  repo.TaskCreate:
+    properties:
+      assignedUserId:
+        type: string
+      description:
+        maxLength: 2500
+        type: string
+      dueDate:
+        type: string
+      entityId:
+        type: string
+      priority:
+        type: string
+      requiredQualificationId:
+        type: string
+      title:
+        maxLength: 255
+        type: string
+    required:
+    - title
+    type: object
+  repo.TaskOut:
+    properties:
+      assignedUserId:
+        type: string
+      completedAt:
+        type: string
+      createdAt:
+        type: string
+      description:
+        type: string
+      dueDate:
+        type: string
+      entityId:
+        description: |-
+          EntityID is the inventory item or location this task concerns, if any.
+          Resolving it to a name is the caller's job — it lives in the other domain.
+        type: string
+      id:
+        type: string
+      priority:
+        type: string
+      requiredQualificationId:
+        type: string
+      status:
+        type: string
+      title:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  repo.TaskUpdate:
+    properties:
+      assignedUserId:
+        type: string
+      description:
+        maxLength: 2500
+        type: string
+      dueDate:
+        type: string
+      entityId:
+        type: string
+      priority:
+        type: string
+      requiredQualificationId:
+        type: string
+      status:
+        type: string
+      title:
+        maxLength: 255
+        type: string
+    required:
+    - title
     type: object
   repo.TemplateField:
     properties:
@@ -2464,6 +2585,246 @@ paths:
       summary: Get Item by Asset ID
       tags:
       - Items
+  /v1/boat/qualifications:
+    get:
+      description: Capabilities crew can be signed off on, e.g. "Diesel Engine".
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/repo.QualificationOut'
+            type: array
+      security:
+      - Bearer: []
+      summary: Get All Qualifications
+      tags:
+      - Boat
+    post:
+      parameters:
+      - description: Qualification Data
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.QualificationCreate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.QualificationOut'
+      security:
+      - Bearer: []
+      summary: Create Qualification
+      tags:
+      - Boat
+  /v1/boat/qualifications/{id}:
+    delete:
+      parameters:
+      - description: Qualification ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Delete Qualification
+      tags:
+      - Boat
+    get:
+      parameters:
+      - description: Qualification ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.QualificationOut'
+      security:
+      - Bearer: []
+      summary: Get Qualification
+      tags:
+      - Boat
+  /v1/boat/tasks:
+    get:
+      description: Work aboard, soonest due first. Pass open=true for the work list.
+      parameters:
+      - description: Only tasks not yet finished
+        in: query
+        name: open
+        type: boolean
+      - description: Filter by status
+        in: query
+        name: status
+        type: string
+      - description: Filter by assigned user ID
+        in: query
+        name: assignedTo
+        type: string
+      - description: Filter by the item or location the task concerns
+        in: query
+        name: entityId
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/repo.TaskOut'
+            type: array
+      security:
+      - Bearer: []
+      summary: Get All Tasks
+      tags:
+      - Boat
+    post:
+      parameters:
+      - description: Task Data
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.TaskCreate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.TaskOut'
+      security:
+      - Bearer: []
+      summary: Create Task
+      tags:
+      - Boat
+  /v1/boat/tasks/{id}:
+    delete:
+      parameters:
+      - description: Task ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Delete Task
+      tags:
+      - Boat
+    get:
+      parameters:
+      - description: Task ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.TaskOut'
+      security:
+      - Bearer: []
+      summary: Get Task
+      tags:
+      - Boat
+    put:
+      parameters:
+      - description: Task ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Task Data
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.TaskUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.TaskOut'
+      security:
+      - Bearer: []
+      summary: Update Task
+      tags:
+      - Boat
+  /v1/boat/tasks/{id}/complete:
+    post:
+      description: Marks the task done and records who did it, in one transaction.
+      parameters:
+      - description: Task ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Completion Data
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.TaskComplete'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.TaskCompletionOut'
+      security:
+      - Bearer: []
+      summary: Complete Task
+      tags:
+      - Boat
+  /v1/boat/tasks/{id}/completions:
+    get:
+      description: Who completed this task and when — the ship's record.
+      parameters:
+      - description: Task ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/repo.TaskCompletionOut'
+            type: array
+      security:
+      - Bearer: []
+      summary: Get Task History
+      tags:
+      - Boat
   /v1/currency:
     get:
       produces:

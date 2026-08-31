@@ -8,6 +8,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/qualification"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/schema"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/task"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskcompletion"
 )
 
 // The init function reads all schema descriptors with runtime code
@@ -55,4 +57,72 @@ func init() {
 	qualificationDescID := qualificationMixinFields0[0].Descriptor()
 	// qualification.DefaultID holds the default value on creation for the id field.
 	qualification.DefaultID = qualificationDescID.Default.(func() uuid.UUID)
+	taskMixin := schema.Task{}.Mixin()
+	taskMixinFields0 := taskMixin[0].Fields()
+	_ = taskMixinFields0
+	taskFields := schema.Task{}.Fields()
+	_ = taskFields
+	// taskDescCreatedAt is the schema descriptor for created_at field.
+	taskDescCreatedAt := taskMixinFields0[1].Descriptor()
+	// task.DefaultCreatedAt holds the default value on creation for the created_at field.
+	task.DefaultCreatedAt = taskDescCreatedAt.Default.(func() time.Time)
+	// taskDescUpdatedAt is the schema descriptor for updated_at field.
+	taskDescUpdatedAt := taskMixinFields0[2].Descriptor()
+	// task.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	task.DefaultUpdatedAt = taskDescUpdatedAt.Default.(func() time.Time)
+	// task.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	task.UpdateDefaultUpdatedAt = taskDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// taskDescTitle is the schema descriptor for title field.
+	taskDescTitle := taskFields[0].Descriptor()
+	// task.TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	task.TitleValidator = func() func(string) error {
+		validators := taskDescTitle.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(title string) error {
+			for _, fn := range fns {
+				if err := fn(title); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// taskDescDescription is the schema descriptor for description field.
+	taskDescDescription := taskFields[1].Descriptor()
+	// task.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
+	task.DescriptionValidator = taskDescDescription.Validators[0].(func(string) error)
+	// taskDescID is the schema descriptor for id field.
+	taskDescID := taskMixinFields0[0].Descriptor()
+	// task.DefaultID holds the default value on creation for the id field.
+	task.DefaultID = taskDescID.Default.(func() uuid.UUID)
+	taskcompletionMixin := schema.TaskCompletion{}.Mixin()
+	taskcompletionMixinFields0 := taskcompletionMixin[0].Fields()
+	_ = taskcompletionMixinFields0
+	taskcompletionFields := schema.TaskCompletion{}.Fields()
+	_ = taskcompletionFields
+	// taskcompletionDescCreatedAt is the schema descriptor for created_at field.
+	taskcompletionDescCreatedAt := taskcompletionMixinFields0[1].Descriptor()
+	// taskcompletion.DefaultCreatedAt holds the default value on creation for the created_at field.
+	taskcompletion.DefaultCreatedAt = taskcompletionDescCreatedAt.Default.(func() time.Time)
+	// taskcompletionDescUpdatedAt is the schema descriptor for updated_at field.
+	taskcompletionDescUpdatedAt := taskcompletionMixinFields0[2].Descriptor()
+	// taskcompletion.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	taskcompletion.DefaultUpdatedAt = taskcompletionDescUpdatedAt.Default.(func() time.Time)
+	// taskcompletion.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	taskcompletion.UpdateDefaultUpdatedAt = taskcompletionDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// taskcompletionDescCompletedAt is the schema descriptor for completed_at field.
+	taskcompletionDescCompletedAt := taskcompletionFields[2].Descriptor()
+	// taskcompletion.DefaultCompletedAt holds the default value on creation for the completed_at field.
+	taskcompletion.DefaultCompletedAt = taskcompletionDescCompletedAt.Default.(func() time.Time)
+	// taskcompletionDescNotes is the schema descriptor for notes field.
+	taskcompletionDescNotes := taskcompletionFields[3].Descriptor()
+	// taskcompletion.NotesValidator is a validator for the "notes" field. It is called by the builders before save.
+	taskcompletion.NotesValidator = taskcompletionDescNotes.Validators[0].(func(string) error)
+	// taskcompletionDescID is the schema descriptor for id field.
+	taskcompletionDescID := taskcompletionMixinFields0[0].Descriptor()
+	// taskcompletion.DefaultID holds the default value on creation for the id field.
+	taskcompletion.DefaultID = taskcompletionDescID.Default.(func() uuid.UUID)
 }

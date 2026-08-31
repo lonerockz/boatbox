@@ -15,7 +15,10 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/qualification"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/task"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskcompletion"
 )
 
 // Client is the client that holds all ent builders.
@@ -25,6 +28,10 @@ type Client struct {
 	Schema *migrate.Schema
 	// Qualification is the client for interacting with the Qualification builders.
 	Qualification *QualificationClient
+	// Task is the client for interacting with the Task builders.
+	Task *TaskClient
+	// TaskCompletion is the client for interacting with the TaskCompletion builders.
+	TaskCompletion *TaskCompletionClient
 }
 
 // NewClient creates a new client configured with the given options.
@@ -37,6 +44,8 @@ func NewClient(opts ...Option) *Client {
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
 	c.Qualification = NewQualificationClient(c.config)
+	c.Task = NewTaskClient(c.config)
+	c.TaskCompletion = NewTaskCompletionClient(c.config)
 }
 
 type (
@@ -127,9 +136,11 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:           ctx,
-		config:        cfg,
-		Qualification: NewQualificationClient(cfg),
+		ctx:            ctx,
+		config:         cfg,
+		Qualification:  NewQualificationClient(cfg),
+		Task:           NewTaskClient(cfg),
+		TaskCompletion: NewTaskCompletionClient(cfg),
 	}, nil
 }
 
@@ -147,9 +158,11 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:           ctx,
-		config:        cfg,
-		Qualification: NewQualificationClient(cfg),
+		ctx:            ctx,
+		config:         cfg,
+		Qualification:  NewQualificationClient(cfg),
+		Task:           NewTaskClient(cfg),
+		TaskCompletion: NewTaskCompletionClient(cfg),
 	}, nil
 }
 
@@ -179,12 +192,16 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	c.Qualification.Use(hooks...)
+	c.Task.Use(hooks...)
+	c.TaskCompletion.Use(hooks...)
 }
 
 // Intercept adds the query interceptors to all the entity clients.
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	c.Qualification.Intercept(interceptors...)
+	c.Task.Intercept(interceptors...)
+	c.TaskCompletion.Intercept(interceptors...)
 }
 
 // Mutate implements the ent.Mutator interface.
@@ -192,6 +209,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
 	case *QualificationMutation:
 		return c.Qualification.mutate(ctx, m)
+	case *TaskMutation:
+		return c.Task.mutate(ctx, m)
+	case *TaskCompletionMutation:
+		return c.TaskCompletion.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
 	}
@@ -305,6 +326,22 @@ func (c *QualificationClient) GetX(ctx context.Context, id uuid.UUID) *Qualifica
 	return obj
 }
 
+// QueryTasks queries the tasks edge of a Qualification.
+func (c *QualificationClient) QueryTasks(_m *Qualification) *TaskQuery {
+	query := (&TaskClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(qualification.Table, qualification.FieldID, id),
+			sqlgraph.To(task.Table, task.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, qualification.TasksTable, qualification.TasksColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *QualificationClient) Hooks() []Hook {
 	return c.hooks.Qualification
@@ -330,12 +367,326 @@ func (c *QualificationClient) mutate(ctx context.Context, m *QualificationMutati
 	}
 }
 
+// TaskClient is a client for the Task schema.
+type TaskClient struct {
+	config
+}
+
+// NewTaskClient returns a client for the Task from the given config.
+func NewTaskClient(c config) *TaskClient {
+	return &TaskClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `task.Hooks(f(g(h())))`.
+func (c *TaskClient) Use(hooks ...Hook) {
+	c.hooks.Task = append(c.hooks.Task, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `task.Intercept(f(g(h())))`.
+func (c *TaskClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Task = append(c.inters.Task, interceptors...)
+}
+
+// Create returns a builder for creating a Task entity.
+func (c *TaskClient) Create() *TaskCreate {
+	mutation := newTaskMutation(c.config, OpCreate)
+	return &TaskCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Task entities.
+func (c *TaskClient) CreateBulk(builders ...*TaskCreate) *TaskCreateBulk {
+	return &TaskCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TaskClient) MapCreateBulk(slice any, setFunc func(*TaskCreate, int)) *TaskCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TaskCreateBulk{err: fmt.Errorf("calling to TaskClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TaskCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TaskCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Task.
+func (c *TaskClient) Update() *TaskUpdate {
+	mutation := newTaskMutation(c.config, OpUpdate)
+	return &TaskUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TaskClient) UpdateOne(_m *Task) *TaskUpdateOne {
+	mutation := newTaskMutation(c.config, OpUpdateOne, withTask(_m))
+	return &TaskUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TaskClient) UpdateOneID(id uuid.UUID) *TaskUpdateOne {
+	mutation := newTaskMutation(c.config, OpUpdateOne, withTaskID(id))
+	return &TaskUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Task.
+func (c *TaskClient) Delete() *TaskDelete {
+	mutation := newTaskMutation(c.config, OpDelete)
+	return &TaskDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TaskClient) DeleteOne(_m *Task) *TaskDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TaskClient) DeleteOneID(id uuid.UUID) *TaskDeleteOne {
+	builder := c.Delete().Where(task.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TaskDeleteOne{builder}
+}
+
+// Query returns a query builder for Task.
+func (c *TaskClient) Query() *TaskQuery {
+	return &TaskQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTask},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Task entity by its id.
+func (c *TaskClient) Get(ctx context.Context, id uuid.UUID) (*Task, error) {
+	return c.Query().Where(task.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TaskClient) GetX(ctx context.Context, id uuid.UUID) *Task {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryRequiredQualification queries the required_qualification edge of a Task.
+func (c *TaskClient) QueryRequiredQualification(_m *Task) *QualificationQuery {
+	query := (&QualificationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(task.Table, task.FieldID, id),
+			sqlgraph.To(qualification.Table, qualification.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, task.RequiredQualificationTable, task.RequiredQualificationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCompletions queries the completions edge of a Task.
+func (c *TaskClient) QueryCompletions(_m *Task) *TaskCompletionQuery {
+	query := (&TaskCompletionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(task.Table, task.FieldID, id),
+			sqlgraph.To(taskcompletion.Table, taskcompletion.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, task.CompletionsTable, task.CompletionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TaskClient) Hooks() []Hook {
+	return c.hooks.Task
+}
+
+// Interceptors returns the client interceptors.
+func (c *TaskClient) Interceptors() []Interceptor {
+	return c.inters.Task
+}
+
+func (c *TaskClient) mutate(ctx context.Context, m *TaskMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TaskCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TaskUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TaskUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TaskDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Task mutation op: %q", m.Op())
+	}
+}
+
+// TaskCompletionClient is a client for the TaskCompletion schema.
+type TaskCompletionClient struct {
+	config
+}
+
+// NewTaskCompletionClient returns a client for the TaskCompletion from the given config.
+func NewTaskCompletionClient(c config) *TaskCompletionClient {
+	return &TaskCompletionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `taskcompletion.Hooks(f(g(h())))`.
+func (c *TaskCompletionClient) Use(hooks ...Hook) {
+	c.hooks.TaskCompletion = append(c.hooks.TaskCompletion, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `taskcompletion.Intercept(f(g(h())))`.
+func (c *TaskCompletionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TaskCompletion = append(c.inters.TaskCompletion, interceptors...)
+}
+
+// Create returns a builder for creating a TaskCompletion entity.
+func (c *TaskCompletionClient) Create() *TaskCompletionCreate {
+	mutation := newTaskCompletionMutation(c.config, OpCreate)
+	return &TaskCompletionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TaskCompletion entities.
+func (c *TaskCompletionClient) CreateBulk(builders ...*TaskCompletionCreate) *TaskCompletionCreateBulk {
+	return &TaskCompletionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TaskCompletionClient) MapCreateBulk(slice any, setFunc func(*TaskCompletionCreate, int)) *TaskCompletionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TaskCompletionCreateBulk{err: fmt.Errorf("calling to TaskCompletionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TaskCompletionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TaskCompletionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TaskCompletion.
+func (c *TaskCompletionClient) Update() *TaskCompletionUpdate {
+	mutation := newTaskCompletionMutation(c.config, OpUpdate)
+	return &TaskCompletionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TaskCompletionClient) UpdateOne(_m *TaskCompletion) *TaskCompletionUpdateOne {
+	mutation := newTaskCompletionMutation(c.config, OpUpdateOne, withTaskCompletion(_m))
+	return &TaskCompletionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TaskCompletionClient) UpdateOneID(id uuid.UUID) *TaskCompletionUpdateOne {
+	mutation := newTaskCompletionMutation(c.config, OpUpdateOne, withTaskCompletionID(id))
+	return &TaskCompletionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TaskCompletion.
+func (c *TaskCompletionClient) Delete() *TaskCompletionDelete {
+	mutation := newTaskCompletionMutation(c.config, OpDelete)
+	return &TaskCompletionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TaskCompletionClient) DeleteOne(_m *TaskCompletion) *TaskCompletionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TaskCompletionClient) DeleteOneID(id uuid.UUID) *TaskCompletionDeleteOne {
+	builder := c.Delete().Where(taskcompletion.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TaskCompletionDeleteOne{builder}
+}
+
+// Query returns a query builder for TaskCompletion.
+func (c *TaskCompletionClient) Query() *TaskCompletionQuery {
+	return &TaskCompletionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTaskCompletion},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TaskCompletion entity by its id.
+func (c *TaskCompletionClient) Get(ctx context.Context, id uuid.UUID) (*TaskCompletion, error) {
+	return c.Query().Where(taskcompletion.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TaskCompletionClient) GetX(ctx context.Context, id uuid.UUID) *TaskCompletion {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryTask queries the task edge of a TaskCompletion.
+func (c *TaskCompletionClient) QueryTask(_m *TaskCompletion) *TaskQuery {
+	query := (&TaskClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(taskcompletion.Table, taskcompletion.FieldID, id),
+			sqlgraph.To(task.Table, task.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, taskcompletion.TaskTable, taskcompletion.TaskColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TaskCompletionClient) Hooks() []Hook {
+	return c.hooks.TaskCompletion
+}
+
+// Interceptors returns the client interceptors.
+func (c *TaskCompletionClient) Interceptors() []Interceptor {
+	return c.inters.TaskCompletion
+}
+
+func (c *TaskCompletionClient) mutate(ctx context.Context, m *TaskCompletionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TaskCompletionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TaskCompletionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TaskCompletionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TaskCompletionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TaskCompletion mutation op: %q", m.Op())
+	}
+}
+
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		Qualification []ent.Hook
+		Qualification, Task, TaskCompletion []ent.Hook
 	}
 	inters struct {
-		Qualification []ent.Interceptor
+		Qualification, Task, TaskCompletion []ent.Interceptor
 	}
 )

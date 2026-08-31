@@ -35,11 +35,99 @@ var (
 			},
 		},
 	}
+	// TasksColumns holds the columns for the "tasks" table.
+	TasksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "title", Type: field.TypeString, Size: 255},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 2500},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"open", "in_progress", "blocked", "done", "cancelled"}, Default: "open"},
+		{Name: "priority", Type: field.TypeEnum, Enums: []string{"low", "normal", "high"}, Default: "normal"},
+		{Name: "due_date", Type: field.TypeTime, Nullable: true},
+		{Name: "completed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "entity_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "assigned_user_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "required_qualification_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// TasksTable holds the schema information for the "tasks" table.
+	TasksTable = &schema.Table{
+		Name:       "tasks",
+		Columns:    TasksColumns,
+		PrimaryKey: []*schema.Column{TasksColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "tasks_qualifications_required_qualification",
+				Columns:    []*schema.Column{TasksColumns[12]},
+				RefColumns: []*schema.Column{QualificationsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "task_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{TasksColumns[3]},
+			},
+			{
+				Name:    "task_group_id_status_due_date",
+				Unique:  false,
+				Columns: []*schema.Column{TasksColumns[3], TasksColumns[6], TasksColumns[8]},
+			},
+			{
+				Name:    "task_group_id_assigned_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{TasksColumns[3], TasksColumns[11]},
+			},
+		},
+	}
+	// TaskCompletionsColumns holds the columns for the "task_completions" table.
+	TaskCompletionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "completed_by_user_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "completed_at", Type: field.TypeTime},
+		{Name: "notes", Type: field.TypeString, Nullable: true, Size: 2500},
+		{Name: "task_id", Type: field.TypeUUID},
+	}
+	// TaskCompletionsTable holds the schema information for the "task_completions" table.
+	TaskCompletionsTable = &schema.Table{
+		Name:       "task_completions",
+		Columns:    TaskCompletionsColumns,
+		PrimaryKey: []*schema.Column{TaskCompletionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "task_completions_tasks_completions",
+				Columns:    []*schema.Column{TaskCompletionsColumns[7]},
+				RefColumns: []*schema.Column{TasksColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "taskcompletion_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{TaskCompletionsColumns[3]},
+			},
+			{
+				Name:    "taskcompletion_task_id",
+				Unique:  false,
+				Columns: []*schema.Column{TaskCompletionsColumns[7]},
+			},
+		},
+	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		QualificationsTable,
+		TasksTable,
+		TaskCompletionsTable,
 	}
 )
 
 func init() {
+	TasksTable.ForeignKeys[0].RefTable = QualificationsTable
+	TaskCompletionsTable.ForeignKeys[0].RefTable = TasksTable
 }

@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/qualification"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/task"
 )
 
 // QualificationCreate is the builder for creating a Qualification entity.
@@ -87,6 +88,21 @@ func (_c *QualificationCreate) SetNillableID(v *uuid.UUID) *QualificationCreate 
 		_c.SetID(*v)
 	}
 	return _c
+}
+
+// AddTaskIDs adds the "tasks" edge to the Task entity by IDs.
+func (_c *QualificationCreate) AddTaskIDs(ids ...uuid.UUID) *QualificationCreate {
+	_c.mutation.AddTaskIDs(ids...)
+	return _c
+}
+
+// AddTasks adds the "tasks" edges to the Task entity.
+func (_c *QualificationCreate) AddTasks(v ...*Task) *QualificationCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddTaskIDs(ids...)
 }
 
 // Mutation returns the QualificationMutation object of the builder.
@@ -216,6 +232,22 @@ func (_c *QualificationCreate) createSpec() (*Qualification, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.Description(); ok {
 		_spec.SetField(qualification.FieldDescription, field.TypeString, value)
 		_node.Description = value
+	}
+	if nodes := _c.mutation.TasksIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   qualification.TasksTable,
+			Columns: []string{qualification.TasksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(task.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }
