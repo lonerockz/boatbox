@@ -43,9 +43,11 @@ type TaskCompletion struct {
 type TaskCompletionEdges struct {
 	// Task holds the value of the task edge.
 	Task *Task `json:"task,omitempty"`
+	// PartsUsed holds the value of the parts_used edge.
+	PartsUsed []*TaskPartUsage `json:"parts_used,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [2]bool
 }
 
 // TaskOrErr returns the Task value or an error if the edge
@@ -57,6 +59,15 @@ func (e TaskCompletionEdges) TaskOrErr() (*Task, error) {
 		return nil, &NotFoundError{label: task.Label}
 	}
 	return nil, &NotLoadedError{edge: "task"}
+}
+
+// PartsUsedOrErr returns the PartsUsed value or an error if the edge
+// was not loaded in eager-loading.
+func (e TaskCompletionEdges) PartsUsedOrErr() ([]*TaskPartUsage, error) {
+	if e.loadedTypes[1] {
+		return e.PartsUsed, nil
+	}
+	return nil, &NotLoadedError{edge: "parts_used"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -152,6 +163,11 @@ func (_m *TaskCompletion) Value(name string) (ent.Value, error) {
 // QueryTask queries the "task" edge of the TaskCompletion entity.
 func (_m *TaskCompletion) QueryTask() *TaskQuery {
 	return NewTaskCompletionClient(_m.config).QueryTask(_m)
+}
+
+// QueryPartsUsed queries the "parts_used" edge of the TaskCompletion entity.
+func (_m *TaskCompletion) QueryPartsUsed() *TaskPartUsageQuery {
+	return NewTaskCompletionClient(_m.config).QueryPartsUsed(_m)
 }
 
 // Update returns a builder for updating this TaskCompletion.

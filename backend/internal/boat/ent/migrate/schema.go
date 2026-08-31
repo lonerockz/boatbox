@@ -92,7 +92,9 @@ var (
 		{Name: "completed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "entity_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "assigned_user_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "cost", Type: field.TypeFloat64, Default: 0},
 		{Name: "required_qualification_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "parent_task_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// TasksTable holds the schema information for the "tasks" table.
 	TasksTable = &schema.Table{
@@ -102,8 +104,14 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "tasks_qualifications_required_qualification",
-				Columns:    []*schema.Column{TasksColumns[12]},
+				Columns:    []*schema.Column{TasksColumns[13]},
 				RefColumns: []*schema.Column{QualificationsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "tasks_tasks_subtasks",
+				Columns:    []*schema.Column{TasksColumns[14]},
+				RefColumns: []*schema.Column{TasksColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 		},
@@ -122,6 +130,11 @@ var (
 				Name:    "task_group_id_assigned_user_id",
 				Unique:  false,
 				Columns: []*schema.Column{TasksColumns[3], TasksColumns[11]},
+			},
+			{
+				Name:    "task_group_id_parent_task_id",
+				Unique:  false,
+				Columns: []*schema.Column{TasksColumns[3], TasksColumns[14]},
 			},
 		},
 	}
@@ -162,17 +175,153 @@ var (
 			},
 		},
 	}
+	// TaskDependenciesColumns holds the columns for the "task_dependencies" table.
+	TaskDependenciesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "task_id", Type: field.TypeUUID},
+		{Name: "depends_on_task_id", Type: field.TypeUUID},
+	}
+	// TaskDependenciesTable holds the schema information for the "task_dependencies" table.
+	TaskDependenciesTable = &schema.Table{
+		Name:       "task_dependencies",
+		Columns:    TaskDependenciesColumns,
+		PrimaryKey: []*schema.Column{TaskDependenciesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "task_dependencies_tasks_dependencies",
+				Columns:    []*schema.Column{TaskDependenciesColumns[4]},
+				RefColumns: []*schema.Column{TasksColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "task_dependencies_tasks_depends_on",
+				Columns:    []*schema.Column{TaskDependenciesColumns[5]},
+				RefColumns: []*schema.Column{TasksColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "taskdependency_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{TaskDependenciesColumns[3]},
+			},
+			{
+				Name:    "taskdependency_task_id",
+				Unique:  false,
+				Columns: []*schema.Column{TaskDependenciesColumns[4]},
+			},
+			{
+				Name:    "taskdependency_depends_on_task_id",
+				Unique:  false,
+				Columns: []*schema.Column{TaskDependenciesColumns[5]},
+			},
+			{
+				Name:    "taskdependency_group_id_task_id_depends_on_task_id",
+				Unique:  true,
+				Columns: []*schema.Column{TaskDependenciesColumns[3], TaskDependenciesColumns[4], TaskDependenciesColumns[5]},
+			},
+		},
+	}
+	// TaskPartRequirementsColumns holds the columns for the "task_part_requirements" table.
+	TaskPartRequirementsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "entity_id", Type: field.TypeUUID},
+		{Name: "quantity", Type: field.TypeFloat64, Default: 1},
+		{Name: "task_id", Type: field.TypeUUID},
+	}
+	// TaskPartRequirementsTable holds the schema information for the "task_part_requirements" table.
+	TaskPartRequirementsTable = &schema.Table{
+		Name:       "task_part_requirements",
+		Columns:    TaskPartRequirementsColumns,
+		PrimaryKey: []*schema.Column{TaskPartRequirementsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "task_part_requirements_tasks_part_requirements",
+				Columns:    []*schema.Column{TaskPartRequirementsColumns[6]},
+				RefColumns: []*schema.Column{TasksColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "taskpartrequirement_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{TaskPartRequirementsColumns[3]},
+			},
+			{
+				Name:    "taskpartrequirement_task_id",
+				Unique:  false,
+				Columns: []*schema.Column{TaskPartRequirementsColumns[6]},
+			},
+			{
+				Name:    "taskpartrequirement_group_id_task_id_entity_id",
+				Unique:  true,
+				Columns: []*schema.Column{TaskPartRequirementsColumns[3], TaskPartRequirementsColumns[6], TaskPartRequirementsColumns[4]},
+			},
+		},
+	}
+	// TaskPartUsagesColumns holds the columns for the "task_part_usages" table.
+	TaskPartUsagesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "entity_id", Type: field.TypeUUID},
+		{Name: "quantity", Type: field.TypeFloat64, Default: 1},
+		{Name: "task_completion_id", Type: field.TypeUUID},
+	}
+	// TaskPartUsagesTable holds the schema information for the "task_part_usages" table.
+	TaskPartUsagesTable = &schema.Table{
+		Name:       "task_part_usages",
+		Columns:    TaskPartUsagesColumns,
+		PrimaryKey: []*schema.Column{TaskPartUsagesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "task_part_usages_task_completions_parts_used",
+				Columns:    []*schema.Column{TaskPartUsagesColumns[6]},
+				RefColumns: []*schema.Column{TaskCompletionsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "taskpartusage_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{TaskPartUsagesColumns[3]},
+			},
+			{
+				Name:    "taskpartusage_task_completion_id",
+				Unique:  false,
+				Columns: []*schema.Column{TaskPartUsagesColumns[6]},
+			},
+		},
+	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		CrewQualificationsTable,
 		QualificationsTable,
 		TasksTable,
 		TaskCompletionsTable,
+		TaskDependenciesTable,
+		TaskPartRequirementsTable,
+		TaskPartUsagesTable,
 	}
 )
 
 func init() {
 	CrewQualificationsTable.ForeignKeys[0].RefTable = QualificationsTable
 	TasksTable.ForeignKeys[0].RefTable = QualificationsTable
+	TasksTable.ForeignKeys[1].RefTable = TasksTable
 	TaskCompletionsTable.ForeignKeys[0].RefTable = TasksTable
+	TaskDependenciesTable.ForeignKeys[0].RefTable = TasksTable
+	TaskDependenciesTable.ForeignKeys[1].RefTable = TasksTable
+	TaskPartRequirementsTable.ForeignKeys[0].RefTable = TasksTable
+	TaskPartUsagesTable.ForeignKeys[0].RefTable = TaskCompletionsTable
 }

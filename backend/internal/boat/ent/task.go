@@ -43,6 +43,10 @@ type Task struct {
 	AssignedUserID *uuid.UUID `json:"assigned_user_id,omitempty"`
 	// RequiredQualificationID holds the value of the "required_qualification_id" field.
 	RequiredQualificationID *uuid.UUID `json:"required_qualification_id,omitempty"`
+	// ParentTaskID holds the value of the "parent_task_id" field.
+	ParentTaskID *uuid.UUID `json:"parent_task_id,omitempty"`
+	// Cost holds the value of the "cost" field.
+	Cost float64 `json:"cost,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the TaskQuery when eager-loading is set.
 	Edges        TaskEdges `json:"edges"`
@@ -55,9 +59,17 @@ type TaskEdges struct {
 	RequiredQualification *Qualification `json:"required_qualification,omitempty"`
 	// Completions holds the value of the completions edge.
 	Completions []*TaskCompletion `json:"completions,omitempty"`
+	// Parent holds the value of the parent edge.
+	Parent *Task `json:"parent,omitempty"`
+	// Subtasks holds the value of the subtasks edge.
+	Subtasks []*Task `json:"subtasks,omitempty"`
+	// Dependencies holds the value of the dependencies edge.
+	Dependencies []*TaskDependency `json:"dependencies,omitempty"`
+	// PartRequirements holds the value of the part_requirements edge.
+	PartRequirements []*TaskPartRequirement `json:"part_requirements,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [6]bool
 }
 
 // RequiredQualificationOrErr returns the RequiredQualification value or an error if the edge
@@ -80,13 +92,53 @@ func (e TaskEdges) CompletionsOrErr() ([]*TaskCompletion, error) {
 	return nil, &NotLoadedError{edge: "completions"}
 }
 
+// ParentOrErr returns the Parent value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e TaskEdges) ParentOrErr() (*Task, error) {
+	if e.Parent != nil {
+		return e.Parent, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: task.Label}
+	}
+	return nil, &NotLoadedError{edge: "parent"}
+}
+
+// SubtasksOrErr returns the Subtasks value or an error if the edge
+// was not loaded in eager-loading.
+func (e TaskEdges) SubtasksOrErr() ([]*Task, error) {
+	if e.loadedTypes[3] {
+		return e.Subtasks, nil
+	}
+	return nil, &NotLoadedError{edge: "subtasks"}
+}
+
+// DependenciesOrErr returns the Dependencies value or an error if the edge
+// was not loaded in eager-loading.
+func (e TaskEdges) DependenciesOrErr() ([]*TaskDependency, error) {
+	if e.loadedTypes[4] {
+		return e.Dependencies, nil
+	}
+	return nil, &NotLoadedError{edge: "dependencies"}
+}
+
+// PartRequirementsOrErr returns the PartRequirements value or an error if the edge
+// was not loaded in eager-loading.
+func (e TaskEdges) PartRequirementsOrErr() ([]*TaskPartRequirement, error) {
+	if e.loadedTypes[5] {
+		return e.PartRequirements, nil
+	}
+	return nil, &NotLoadedError{edge: "part_requirements"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*Task) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case task.FieldEntityID, task.FieldAssignedUserID, task.FieldRequiredQualificationID:
+		case task.FieldEntityID, task.FieldAssignedUserID, task.FieldRequiredQualificationID, task.FieldParentTaskID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
+		case task.FieldCost:
+			values[i] = new(sql.NullFloat64)
 		case task.FieldTitle, task.FieldDescription, task.FieldStatus, task.FieldPriority:
 			values[i] = new(sql.NullString)
 		case task.FieldCreatedAt, task.FieldUpdatedAt, task.FieldDueDate, task.FieldCompletedAt:
@@ -191,6 +243,19 @@ func (_m *Task) assignValues(columns []string, values []any) error {
 				_m.RequiredQualificationID = new(uuid.UUID)
 				*_m.RequiredQualificationID = *value.S.(*uuid.UUID)
 			}
+		case task.FieldParentTaskID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field parent_task_id", values[i])
+			} else if value.Valid {
+				_m.ParentTaskID = new(uuid.UUID)
+				*_m.ParentTaskID = *value.S.(*uuid.UUID)
+			}
+		case task.FieldCost:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field cost", values[i])
+			} else if value.Valid {
+				_m.Cost = value.Float64
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -212,6 +277,26 @@ func (_m *Task) QueryRequiredQualification() *QualificationQuery {
 // QueryCompletions queries the "completions" edge of the Task entity.
 func (_m *Task) QueryCompletions() *TaskCompletionQuery {
 	return NewTaskClient(_m.config).QueryCompletions(_m)
+}
+
+// QueryParent queries the "parent" edge of the Task entity.
+func (_m *Task) QueryParent() *TaskQuery {
+	return NewTaskClient(_m.config).QueryParent(_m)
+}
+
+// QuerySubtasks queries the "subtasks" edge of the Task entity.
+func (_m *Task) QuerySubtasks() *TaskQuery {
+	return NewTaskClient(_m.config).QuerySubtasks(_m)
+}
+
+// QueryDependencies queries the "dependencies" edge of the Task entity.
+func (_m *Task) QueryDependencies() *TaskDependencyQuery {
+	return NewTaskClient(_m.config).QueryDependencies(_m)
+}
+
+// QueryPartRequirements queries the "part_requirements" edge of the Task entity.
+func (_m *Task) QueryPartRequirements() *TaskPartRequirementQuery {
+	return NewTaskClient(_m.config).QueryPartRequirements(_m)
 }
 
 // Update returns a builder for updating this Task.
@@ -282,6 +367,14 @@ func (_m *Task) String() string {
 		builder.WriteString("required_qualification_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
+	builder.WriteString(", ")
+	if v := _m.ParentTaskID; v != nil {
+		builder.WriteString("parent_task_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("cost=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Cost))
 	builder.WriteByte(')')
 	return builder.String()
 }

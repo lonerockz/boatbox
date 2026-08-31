@@ -419,6 +419,29 @@ func HasTaskWith(preds ...predicate.Task) predicate.TaskCompletion {
 	})
 }
 
+// HasPartsUsed applies the HasEdge predicate on the "parts_used" edge.
+func HasPartsUsed() predicate.TaskCompletion {
+	return predicate.TaskCompletion(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, PartsUsedTable, PartsUsedColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasPartsUsedWith applies the HasEdge predicate on the "parts_used" edge with a given conditions (other predicates).
+func HasPartsUsedWith(preds ...predicate.TaskPartUsage) predicate.TaskCompletion {
+	return predicate.TaskCompletion(func(s *sql.Selector) {
+		step := newPartsUsedStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.TaskCompletion) predicate.TaskCompletion {
 	return predicate.TaskCompletion(sql.AndPredicates(predicates...))

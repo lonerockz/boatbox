@@ -106,6 +106,16 @@ func RequiredQualificationID(v uuid.UUID) predicate.Task {
 	return predicate.Task(sql.FieldEQ(FieldRequiredQualificationID, v))
 }
 
+// ParentTaskID applies equality check predicate on the "parent_task_id" field. It's identical to ParentTaskIDEQ.
+func ParentTaskID(v uuid.UUID) predicate.Task {
+	return predicate.Task(sql.FieldEQ(FieldParentTaskID, v))
+}
+
+// Cost applies equality check predicate on the "cost" field. It's identical to CostEQ.
+func Cost(v float64) predicate.Task {
+	return predicate.Task(sql.FieldEQ(FieldCost, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Task {
 	return predicate.Task(sql.FieldEQ(FieldCreatedAt, v))
@@ -636,6 +646,76 @@ func RequiredQualificationIDNotNil() predicate.Task {
 	return predicate.Task(sql.FieldNotNull(FieldRequiredQualificationID))
 }
 
+// ParentTaskIDEQ applies the EQ predicate on the "parent_task_id" field.
+func ParentTaskIDEQ(v uuid.UUID) predicate.Task {
+	return predicate.Task(sql.FieldEQ(FieldParentTaskID, v))
+}
+
+// ParentTaskIDNEQ applies the NEQ predicate on the "parent_task_id" field.
+func ParentTaskIDNEQ(v uuid.UUID) predicate.Task {
+	return predicate.Task(sql.FieldNEQ(FieldParentTaskID, v))
+}
+
+// ParentTaskIDIn applies the In predicate on the "parent_task_id" field.
+func ParentTaskIDIn(vs ...uuid.UUID) predicate.Task {
+	return predicate.Task(sql.FieldIn(FieldParentTaskID, vs...))
+}
+
+// ParentTaskIDNotIn applies the NotIn predicate on the "parent_task_id" field.
+func ParentTaskIDNotIn(vs ...uuid.UUID) predicate.Task {
+	return predicate.Task(sql.FieldNotIn(FieldParentTaskID, vs...))
+}
+
+// ParentTaskIDIsNil applies the IsNil predicate on the "parent_task_id" field.
+func ParentTaskIDIsNil() predicate.Task {
+	return predicate.Task(sql.FieldIsNull(FieldParentTaskID))
+}
+
+// ParentTaskIDNotNil applies the NotNil predicate on the "parent_task_id" field.
+func ParentTaskIDNotNil() predicate.Task {
+	return predicate.Task(sql.FieldNotNull(FieldParentTaskID))
+}
+
+// CostEQ applies the EQ predicate on the "cost" field.
+func CostEQ(v float64) predicate.Task {
+	return predicate.Task(sql.FieldEQ(FieldCost, v))
+}
+
+// CostNEQ applies the NEQ predicate on the "cost" field.
+func CostNEQ(v float64) predicate.Task {
+	return predicate.Task(sql.FieldNEQ(FieldCost, v))
+}
+
+// CostIn applies the In predicate on the "cost" field.
+func CostIn(vs ...float64) predicate.Task {
+	return predicate.Task(sql.FieldIn(FieldCost, vs...))
+}
+
+// CostNotIn applies the NotIn predicate on the "cost" field.
+func CostNotIn(vs ...float64) predicate.Task {
+	return predicate.Task(sql.FieldNotIn(FieldCost, vs...))
+}
+
+// CostGT applies the GT predicate on the "cost" field.
+func CostGT(v float64) predicate.Task {
+	return predicate.Task(sql.FieldGT(FieldCost, v))
+}
+
+// CostGTE applies the GTE predicate on the "cost" field.
+func CostGTE(v float64) predicate.Task {
+	return predicate.Task(sql.FieldGTE(FieldCost, v))
+}
+
+// CostLT applies the LT predicate on the "cost" field.
+func CostLT(v float64) predicate.Task {
+	return predicate.Task(sql.FieldLT(FieldCost, v))
+}
+
+// CostLTE applies the LTE predicate on the "cost" field.
+func CostLTE(v float64) predicate.Task {
+	return predicate.Task(sql.FieldLTE(FieldCost, v))
+}
+
 // HasRequiredQualification applies the HasEdge predicate on the "required_qualification" edge.
 func HasRequiredQualification() predicate.Task {
 	return predicate.Task(func(s *sql.Selector) {
@@ -674,6 +754,98 @@ func HasCompletions() predicate.Task {
 func HasCompletionsWith(preds ...predicate.TaskCompletion) predicate.Task {
 	return predicate.Task(func(s *sql.Selector) {
 		step := newCompletionsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasParent applies the HasEdge predicate on the "parent" edge.
+func HasParent() predicate.Task {
+	return predicate.Task(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, ParentTable, ParentColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasParentWith applies the HasEdge predicate on the "parent" edge with a given conditions (other predicates).
+func HasParentWith(preds ...predicate.Task) predicate.Task {
+	return predicate.Task(func(s *sql.Selector) {
+		step := newParentStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasSubtasks applies the HasEdge predicate on the "subtasks" edge.
+func HasSubtasks() predicate.Task {
+	return predicate.Task(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, SubtasksTable, SubtasksColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasSubtasksWith applies the HasEdge predicate on the "subtasks" edge with a given conditions (other predicates).
+func HasSubtasksWith(preds ...predicate.Task) predicate.Task {
+	return predicate.Task(func(s *sql.Selector) {
+		step := newSubtasksStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasDependencies applies the HasEdge predicate on the "dependencies" edge.
+func HasDependencies() predicate.Task {
+	return predicate.Task(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, DependenciesTable, DependenciesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasDependenciesWith applies the HasEdge predicate on the "dependencies" edge with a given conditions (other predicates).
+func HasDependenciesWith(preds ...predicate.TaskDependency) predicate.Task {
+	return predicate.Task(func(s *sql.Selector) {
+		step := newDependenciesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasPartRequirements applies the HasEdge predicate on the "part_requirements" edge.
+func HasPartRequirements() predicate.Task {
+	return predicate.Task(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, PartRequirementsTable, PartRequirementsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasPartRequirementsWith applies the HasEdge predicate on the "part_requirements" edge with a given conditions (other predicates).
+func HasPartRequirementsWith(preds ...predicate.TaskPartRequirement) predicate.Task {
+	return predicate.Task(func(s *sql.Selector) {
+		step := newPartRequirementsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

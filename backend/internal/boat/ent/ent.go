@@ -16,6 +16,9 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/qualification"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/task"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskcompletion"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskdependency"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskpartrequirement"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskpartusage"
 )
 
 // ent aliases to avoid import conflicts in user's code.
@@ -76,10 +79,13 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			crewqualification.Table: crewqualification.ValidColumn,
-			qualification.Table:     qualification.ValidColumn,
-			task.Table:              task.ValidColumn,
-			taskcompletion.Table:    taskcompletion.ValidColumn,
+			crewqualification.Table:   crewqualification.ValidColumn,
+			qualification.Table:       qualification.ValidColumn,
+			task.Table:                task.ValidColumn,
+			taskcompletion.Table:      taskcompletion.ValidColumn,
+			taskdependency.Table:      taskdependency.ValidColumn,
+			taskpartrequirement.Table: taskpartrequirement.ValidColumn,
+			taskpartusage.Table:       taskpartusage.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

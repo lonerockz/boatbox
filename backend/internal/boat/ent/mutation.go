@@ -17,6 +17,9 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/qualification"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/task"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskcompletion"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskdependency"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskpartrequirement"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskpartusage"
 )
 
 const (
@@ -28,10 +31,13 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeCrewQualification = "CrewQualification"
-	TypeQualification     = "Qualification"
-	TypeTask              = "Task"
-	TypeTaskCompletion    = "TaskCompletion"
+	TypeCrewQualification   = "CrewQualification"
+	TypeQualification       = "Qualification"
+	TypeTask                = "Task"
+	TypeTaskCompletion      = "TaskCompletion"
+	TypeTaskDependency      = "TaskDependency"
+	TypeTaskPartRequirement = "TaskPartRequirement"
+	TypeTaskPartUsage       = "TaskPartUsage"
 )
 
 // CrewQualificationMutation represents an operation that mutates the CrewQualification nodes in the graph.
@@ -1602,12 +1608,25 @@ type TaskMutation struct {
 	completed_at                  *time.Time
 	entity_id                     *uuid.UUID
 	assigned_user_id              *uuid.UUID
+	cost                          *float64
+	addcost                       *float64
 	clearedFields                 map[string]struct{}
 	required_qualification        *uuid.UUID
 	clearedrequired_qualification bool
 	completions                   map[uuid.UUID]struct{}
 	removedcompletions            map[uuid.UUID]struct{}
 	clearedcompletions            bool
+	parent                        *uuid.UUID
+	clearedparent                 bool
+	subtasks                      map[uuid.UUID]struct{}
+	removedsubtasks               map[uuid.UUID]struct{}
+	clearedsubtasks               bool
+	dependencies                  map[uuid.UUID]struct{}
+	removeddependencies           map[uuid.UUID]struct{}
+	cleareddependencies           bool
+	part_requirements             map[uuid.UUID]struct{}
+	removedpart_requirements      map[uuid.UUID]struct{}
+	clearedpart_requirements      bool
 	done                          bool
 	oldValue                      func(context.Context) (*Task, error)
 	predicates                    []predicate.Task
@@ -2227,6 +2246,111 @@ func (m *TaskMutation) ResetRequiredQualificationID() {
 	delete(m.clearedFields, task.FieldRequiredQualificationID)
 }
 
+// SetParentTaskID sets the "parent_task_id" field.
+func (m *TaskMutation) SetParentTaskID(u uuid.UUID) {
+	m.parent = &u
+}
+
+// ParentTaskID returns the value of the "parent_task_id" field in the mutation.
+func (m *TaskMutation) ParentTaskID() (r uuid.UUID, exists bool) {
+	v := m.parent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldParentTaskID returns the old "parent_task_id" field's value of the Task entity.
+// If the Task object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskMutation) OldParentTaskID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldParentTaskID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldParentTaskID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldParentTaskID: %w", err)
+	}
+	return oldValue.ParentTaskID, nil
+}
+
+// ClearParentTaskID clears the value of the "parent_task_id" field.
+func (m *TaskMutation) ClearParentTaskID() {
+	m.parent = nil
+	m.clearedFields[task.FieldParentTaskID] = struct{}{}
+}
+
+// ParentTaskIDCleared returns if the "parent_task_id" field was cleared in this mutation.
+func (m *TaskMutation) ParentTaskIDCleared() bool {
+	_, ok := m.clearedFields[task.FieldParentTaskID]
+	return ok
+}
+
+// ResetParentTaskID resets all changes to the "parent_task_id" field.
+func (m *TaskMutation) ResetParentTaskID() {
+	m.parent = nil
+	delete(m.clearedFields, task.FieldParentTaskID)
+}
+
+// SetCost sets the "cost" field.
+func (m *TaskMutation) SetCost(f float64) {
+	m.cost = &f
+	m.addcost = nil
+}
+
+// Cost returns the value of the "cost" field in the mutation.
+func (m *TaskMutation) Cost() (r float64, exists bool) {
+	v := m.cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCost returns the old "cost" field's value of the Task entity.
+// If the Task object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskMutation) OldCost(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCost is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCost requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCost: %w", err)
+	}
+	return oldValue.Cost, nil
+}
+
+// AddCost adds f to the "cost" field.
+func (m *TaskMutation) AddCost(f float64) {
+	if m.addcost != nil {
+		*m.addcost += f
+	} else {
+		m.addcost = &f
+	}
+}
+
+// AddedCost returns the value that was added to the "cost" field in this mutation.
+func (m *TaskMutation) AddedCost() (r float64, exists bool) {
+	v := m.addcost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCost resets all changes to the "cost" field.
+func (m *TaskMutation) ResetCost() {
+	m.cost = nil
+	m.addcost = nil
+}
+
 // ClearRequiredQualification clears the "required_qualification" edge to the Qualification entity.
 func (m *TaskMutation) ClearRequiredQualification() {
 	m.clearedrequired_qualification = true
@@ -2308,6 +2432,208 @@ func (m *TaskMutation) ResetCompletions() {
 	m.removedcompletions = nil
 }
 
+// SetParentID sets the "parent" edge to the Task entity by id.
+func (m *TaskMutation) SetParentID(id uuid.UUID) {
+	m.parent = &id
+}
+
+// ClearParent clears the "parent" edge to the Task entity.
+func (m *TaskMutation) ClearParent() {
+	m.clearedparent = true
+	m.clearedFields[task.FieldParentTaskID] = struct{}{}
+}
+
+// ParentCleared reports if the "parent" edge to the Task entity was cleared.
+func (m *TaskMutation) ParentCleared() bool {
+	return m.ParentTaskIDCleared() || m.clearedparent
+}
+
+// ParentID returns the "parent" edge ID in the mutation.
+func (m *TaskMutation) ParentID() (id uuid.UUID, exists bool) {
+	if m.parent != nil {
+		return *m.parent, true
+	}
+	return
+}
+
+// ParentIDs returns the "parent" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ParentID instead. It exists only for internal usage by the builders.
+func (m *TaskMutation) ParentIDs() (ids []uuid.UUID) {
+	if id := m.parent; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetParent resets all changes to the "parent" edge.
+func (m *TaskMutation) ResetParent() {
+	m.parent = nil
+	m.clearedparent = false
+}
+
+// AddSubtaskIDs adds the "subtasks" edge to the Task entity by ids.
+func (m *TaskMutation) AddSubtaskIDs(ids ...uuid.UUID) {
+	if m.subtasks == nil {
+		m.subtasks = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.subtasks[ids[i]] = struct{}{}
+	}
+}
+
+// ClearSubtasks clears the "subtasks" edge to the Task entity.
+func (m *TaskMutation) ClearSubtasks() {
+	m.clearedsubtasks = true
+}
+
+// SubtasksCleared reports if the "subtasks" edge to the Task entity was cleared.
+func (m *TaskMutation) SubtasksCleared() bool {
+	return m.clearedsubtasks
+}
+
+// RemoveSubtaskIDs removes the "subtasks" edge to the Task entity by IDs.
+func (m *TaskMutation) RemoveSubtaskIDs(ids ...uuid.UUID) {
+	if m.removedsubtasks == nil {
+		m.removedsubtasks = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.subtasks, ids[i])
+		m.removedsubtasks[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedSubtasks returns the removed IDs of the "subtasks" edge to the Task entity.
+func (m *TaskMutation) RemovedSubtasksIDs() (ids []uuid.UUID) {
+	for id := range m.removedsubtasks {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// SubtasksIDs returns the "subtasks" edge IDs in the mutation.
+func (m *TaskMutation) SubtasksIDs() (ids []uuid.UUID) {
+	for id := range m.subtasks {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetSubtasks resets all changes to the "subtasks" edge.
+func (m *TaskMutation) ResetSubtasks() {
+	m.subtasks = nil
+	m.clearedsubtasks = false
+	m.removedsubtasks = nil
+}
+
+// AddDependencyIDs adds the "dependencies" edge to the TaskDependency entity by ids.
+func (m *TaskMutation) AddDependencyIDs(ids ...uuid.UUID) {
+	if m.dependencies == nil {
+		m.dependencies = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.dependencies[ids[i]] = struct{}{}
+	}
+}
+
+// ClearDependencies clears the "dependencies" edge to the TaskDependency entity.
+func (m *TaskMutation) ClearDependencies() {
+	m.cleareddependencies = true
+}
+
+// DependenciesCleared reports if the "dependencies" edge to the TaskDependency entity was cleared.
+func (m *TaskMutation) DependenciesCleared() bool {
+	return m.cleareddependencies
+}
+
+// RemoveDependencyIDs removes the "dependencies" edge to the TaskDependency entity by IDs.
+func (m *TaskMutation) RemoveDependencyIDs(ids ...uuid.UUID) {
+	if m.removeddependencies == nil {
+		m.removeddependencies = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.dependencies, ids[i])
+		m.removeddependencies[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedDependencies returns the removed IDs of the "dependencies" edge to the TaskDependency entity.
+func (m *TaskMutation) RemovedDependenciesIDs() (ids []uuid.UUID) {
+	for id := range m.removeddependencies {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// DependenciesIDs returns the "dependencies" edge IDs in the mutation.
+func (m *TaskMutation) DependenciesIDs() (ids []uuid.UUID) {
+	for id := range m.dependencies {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetDependencies resets all changes to the "dependencies" edge.
+func (m *TaskMutation) ResetDependencies() {
+	m.dependencies = nil
+	m.cleareddependencies = false
+	m.removeddependencies = nil
+}
+
+// AddPartRequirementIDs adds the "part_requirements" edge to the TaskPartRequirement entity by ids.
+func (m *TaskMutation) AddPartRequirementIDs(ids ...uuid.UUID) {
+	if m.part_requirements == nil {
+		m.part_requirements = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.part_requirements[ids[i]] = struct{}{}
+	}
+}
+
+// ClearPartRequirements clears the "part_requirements" edge to the TaskPartRequirement entity.
+func (m *TaskMutation) ClearPartRequirements() {
+	m.clearedpart_requirements = true
+}
+
+// PartRequirementsCleared reports if the "part_requirements" edge to the TaskPartRequirement entity was cleared.
+func (m *TaskMutation) PartRequirementsCleared() bool {
+	return m.clearedpart_requirements
+}
+
+// RemovePartRequirementIDs removes the "part_requirements" edge to the TaskPartRequirement entity by IDs.
+func (m *TaskMutation) RemovePartRequirementIDs(ids ...uuid.UUID) {
+	if m.removedpart_requirements == nil {
+		m.removedpart_requirements = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.part_requirements, ids[i])
+		m.removedpart_requirements[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedPartRequirements returns the removed IDs of the "part_requirements" edge to the TaskPartRequirement entity.
+func (m *TaskMutation) RemovedPartRequirementsIDs() (ids []uuid.UUID) {
+	for id := range m.removedpart_requirements {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// PartRequirementsIDs returns the "part_requirements" edge IDs in the mutation.
+func (m *TaskMutation) PartRequirementsIDs() (ids []uuid.UUID) {
+	for id := range m.part_requirements {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetPartRequirements resets all changes to the "part_requirements" edge.
+func (m *TaskMutation) ResetPartRequirements() {
+	m.part_requirements = nil
+	m.clearedpart_requirements = false
+	m.removedpart_requirements = nil
+}
+
 // Where appends a list predicates to the TaskMutation builder.
 func (m *TaskMutation) Where(ps ...predicate.Task) {
 	m.predicates = append(m.predicates, ps...)
@@ -2342,7 +2668,7 @@ func (m *TaskMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TaskMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 14)
 	if m.created_at != nil {
 		fields = append(fields, task.FieldCreatedAt)
 	}
@@ -2379,6 +2705,12 @@ func (m *TaskMutation) Fields() []string {
 	if m.required_qualification != nil {
 		fields = append(fields, task.FieldRequiredQualificationID)
 	}
+	if m.parent != nil {
+		fields = append(fields, task.FieldParentTaskID)
+	}
+	if m.cost != nil {
+		fields = append(fields, task.FieldCost)
+	}
 	return fields
 }
 
@@ -2411,6 +2743,10 @@ func (m *TaskMutation) Field(name string) (ent.Value, bool) {
 		return m.AssignedUserID()
 	case task.FieldRequiredQualificationID:
 		return m.RequiredQualificationID()
+	case task.FieldParentTaskID:
+		return m.ParentTaskID()
+	case task.FieldCost:
+		return m.Cost()
 	}
 	return nil, false
 }
@@ -2444,6 +2780,10 @@ func (m *TaskMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldAssignedUserID(ctx)
 	case task.FieldRequiredQualificationID:
 		return m.OldRequiredQualificationID(ctx)
+	case task.FieldParentTaskID:
+		return m.OldParentTaskID(ctx)
+	case task.FieldCost:
+		return m.OldCost(ctx)
 	}
 	return nil, fmt.Errorf("unknown Task field %s", name)
 }
@@ -2537,6 +2877,20 @@ func (m *TaskMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetRequiredQualificationID(v)
 		return nil
+	case task.FieldParentTaskID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetParentTaskID(v)
+		return nil
+	case task.FieldCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCost(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Task field %s", name)
 }
@@ -2544,13 +2898,21 @@ func (m *TaskMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *TaskMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addcost != nil {
+		fields = append(fields, task.FieldCost)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *TaskMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case task.FieldCost:
+		return m.AddedCost()
+	}
 	return nil, false
 }
 
@@ -2559,6 +2921,13 @@ func (m *TaskMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *TaskMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case task.FieldCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCost(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Task numeric field %s", name)
 }
@@ -2584,6 +2953,9 @@ func (m *TaskMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(task.FieldRequiredQualificationID) {
 		fields = append(fields, task.FieldRequiredQualificationID)
+	}
+	if m.FieldCleared(task.FieldParentTaskID) {
+		fields = append(fields, task.FieldParentTaskID)
 	}
 	return fields
 }
@@ -2616,6 +2988,9 @@ func (m *TaskMutation) ClearField(name string) error {
 		return nil
 	case task.FieldRequiredQualificationID:
 		m.ClearRequiredQualificationID()
+		return nil
+	case task.FieldParentTaskID:
+		m.ClearParentTaskID()
 		return nil
 	}
 	return fmt.Errorf("unknown Task nullable field %s", name)
@@ -2661,18 +3036,36 @@ func (m *TaskMutation) ResetField(name string) error {
 	case task.FieldRequiredQualificationID:
 		m.ResetRequiredQualificationID()
 		return nil
+	case task.FieldParentTaskID:
+		m.ResetParentTaskID()
+		return nil
+	case task.FieldCost:
+		m.ResetCost()
+		return nil
 	}
 	return fmt.Errorf("unknown Task field %s", name)
 }
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *TaskMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 6)
 	if m.required_qualification != nil {
 		edges = append(edges, task.EdgeRequiredQualification)
 	}
 	if m.completions != nil {
 		edges = append(edges, task.EdgeCompletions)
+	}
+	if m.parent != nil {
+		edges = append(edges, task.EdgeParent)
+	}
+	if m.subtasks != nil {
+		edges = append(edges, task.EdgeSubtasks)
+	}
+	if m.dependencies != nil {
+		edges = append(edges, task.EdgeDependencies)
+	}
+	if m.part_requirements != nil {
+		edges = append(edges, task.EdgePartRequirements)
 	}
 	return edges
 }
@@ -2691,15 +3084,46 @@ func (m *TaskMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case task.EdgeParent:
+		if id := m.parent; id != nil {
+			return []ent.Value{*id}
+		}
+	case task.EdgeSubtasks:
+		ids := make([]ent.Value, 0, len(m.subtasks))
+		for id := range m.subtasks {
+			ids = append(ids, id)
+		}
+		return ids
+	case task.EdgeDependencies:
+		ids := make([]ent.Value, 0, len(m.dependencies))
+		for id := range m.dependencies {
+			ids = append(ids, id)
+		}
+		return ids
+	case task.EdgePartRequirements:
+		ids := make([]ent.Value, 0, len(m.part_requirements))
+		for id := range m.part_requirements {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *TaskMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 6)
 	if m.removedcompletions != nil {
 		edges = append(edges, task.EdgeCompletions)
+	}
+	if m.removedsubtasks != nil {
+		edges = append(edges, task.EdgeSubtasks)
+	}
+	if m.removeddependencies != nil {
+		edges = append(edges, task.EdgeDependencies)
+	}
+	if m.removedpart_requirements != nil {
+		edges = append(edges, task.EdgePartRequirements)
 	}
 	return edges
 }
@@ -2714,18 +3138,48 @@ func (m *TaskMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case task.EdgeSubtasks:
+		ids := make([]ent.Value, 0, len(m.removedsubtasks))
+		for id := range m.removedsubtasks {
+			ids = append(ids, id)
+		}
+		return ids
+	case task.EdgeDependencies:
+		ids := make([]ent.Value, 0, len(m.removeddependencies))
+		for id := range m.removeddependencies {
+			ids = append(ids, id)
+		}
+		return ids
+	case task.EdgePartRequirements:
+		ids := make([]ent.Value, 0, len(m.removedpart_requirements))
+		for id := range m.removedpart_requirements {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *TaskMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 6)
 	if m.clearedrequired_qualification {
 		edges = append(edges, task.EdgeRequiredQualification)
 	}
 	if m.clearedcompletions {
 		edges = append(edges, task.EdgeCompletions)
+	}
+	if m.clearedparent {
+		edges = append(edges, task.EdgeParent)
+	}
+	if m.clearedsubtasks {
+		edges = append(edges, task.EdgeSubtasks)
+	}
+	if m.cleareddependencies {
+		edges = append(edges, task.EdgeDependencies)
+	}
+	if m.clearedpart_requirements {
+		edges = append(edges, task.EdgePartRequirements)
 	}
 	return edges
 }
@@ -2738,6 +3192,14 @@ func (m *TaskMutation) EdgeCleared(name string) bool {
 		return m.clearedrequired_qualification
 	case task.EdgeCompletions:
 		return m.clearedcompletions
+	case task.EdgeParent:
+		return m.clearedparent
+	case task.EdgeSubtasks:
+		return m.clearedsubtasks
+	case task.EdgeDependencies:
+		return m.cleareddependencies
+	case task.EdgePartRequirements:
+		return m.clearedpart_requirements
 	}
 	return false
 }
@@ -2748,6 +3210,9 @@ func (m *TaskMutation) ClearEdge(name string) error {
 	switch name {
 	case task.EdgeRequiredQualification:
 		m.ClearRequiredQualification()
+		return nil
+	case task.EdgeParent:
+		m.ClearParent()
 		return nil
 	}
 	return fmt.Errorf("unknown Task unique edge %s", name)
@@ -2762,6 +3227,18 @@ func (m *TaskMutation) ResetEdge(name string) error {
 		return nil
 	case task.EdgeCompletions:
 		m.ResetCompletions()
+		return nil
+	case task.EdgeParent:
+		m.ResetParent()
+		return nil
+	case task.EdgeSubtasks:
+		m.ResetSubtasks()
+		return nil
+	case task.EdgeDependencies:
+		m.ResetDependencies()
+		return nil
+	case task.EdgePartRequirements:
+		m.ResetPartRequirements()
 		return nil
 	}
 	return fmt.Errorf("unknown Task edge %s", name)
@@ -2782,6 +3259,9 @@ type TaskCompletionMutation struct {
 	clearedFields        map[string]struct{}
 	task                 *uuid.UUID
 	clearedtask          bool
+	parts_used           map[uuid.UUID]struct{}
+	removedparts_used    map[uuid.UUID]struct{}
+	clearedparts_used    bool
 	done                 bool
 	oldValue             func(context.Context) (*TaskCompletion, error)
 	predicates           []predicate.TaskCompletion
@@ -3196,6 +3676,60 @@ func (m *TaskCompletionMutation) ResetTask() {
 	m.clearedtask = false
 }
 
+// AddPartsUsedIDs adds the "parts_used" edge to the TaskPartUsage entity by ids.
+func (m *TaskCompletionMutation) AddPartsUsedIDs(ids ...uuid.UUID) {
+	if m.parts_used == nil {
+		m.parts_used = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.parts_used[ids[i]] = struct{}{}
+	}
+}
+
+// ClearPartsUsed clears the "parts_used" edge to the TaskPartUsage entity.
+func (m *TaskCompletionMutation) ClearPartsUsed() {
+	m.clearedparts_used = true
+}
+
+// PartsUsedCleared reports if the "parts_used" edge to the TaskPartUsage entity was cleared.
+func (m *TaskCompletionMutation) PartsUsedCleared() bool {
+	return m.clearedparts_used
+}
+
+// RemovePartsUsedIDs removes the "parts_used" edge to the TaskPartUsage entity by IDs.
+func (m *TaskCompletionMutation) RemovePartsUsedIDs(ids ...uuid.UUID) {
+	if m.removedparts_used == nil {
+		m.removedparts_used = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.parts_used, ids[i])
+		m.removedparts_used[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedPartsUsed returns the removed IDs of the "parts_used" edge to the TaskPartUsage entity.
+func (m *TaskCompletionMutation) RemovedPartsUsedIDs() (ids []uuid.UUID) {
+	for id := range m.removedparts_used {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// PartsUsedIDs returns the "parts_used" edge IDs in the mutation.
+func (m *TaskCompletionMutation) PartsUsedIDs() (ids []uuid.UUID) {
+	for id := range m.parts_used {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetPartsUsed resets all changes to the "parts_used" edge.
+func (m *TaskCompletionMutation) ResetPartsUsed() {
+	m.parts_used = nil
+	m.clearedparts_used = false
+	m.removedparts_used = nil
+}
+
 // Where appends a list predicates to the TaskCompletionMutation builder.
 func (m *TaskCompletionMutation) Where(ps ...predicate.TaskCompletion) {
 	m.predicates = append(m.predicates, ps...)
@@ -3446,9 +3980,12 @@ func (m *TaskCompletionMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *TaskCompletionMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.task != nil {
 		edges = append(edges, taskcompletion.EdgeTask)
+	}
+	if m.parts_used != nil {
+		edges = append(edges, taskcompletion.EdgePartsUsed)
 	}
 	return edges
 }
@@ -3461,27 +3998,47 @@ func (m *TaskCompletionMutation) AddedIDs(name string) []ent.Value {
 		if id := m.task; id != nil {
 			return []ent.Value{*id}
 		}
+	case taskcompletion.EdgePartsUsed:
+		ids := make([]ent.Value, 0, len(m.parts_used))
+		for id := range m.parts_used {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *TaskCompletionMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
+	if m.removedparts_used != nil {
+		edges = append(edges, taskcompletion.EdgePartsUsed)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *TaskCompletionMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case taskcompletion.EdgePartsUsed:
+		ids := make([]ent.Value, 0, len(m.removedparts_used))
+		for id := range m.removedparts_used {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *TaskCompletionMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.clearedtask {
 		edges = append(edges, taskcompletion.EdgeTask)
+	}
+	if m.clearedparts_used {
+		edges = append(edges, taskcompletion.EdgePartsUsed)
 	}
 	return edges
 }
@@ -3492,6 +4049,8 @@ func (m *TaskCompletionMutation) EdgeCleared(name string) bool {
 	switch name {
 	case taskcompletion.EdgeTask:
 		return m.clearedtask
+	case taskcompletion.EdgePartsUsed:
+		return m.clearedparts_used
 	}
 	return false
 }
@@ -3514,6 +4073,2067 @@ func (m *TaskCompletionMutation) ResetEdge(name string) error {
 	case taskcompletion.EdgeTask:
 		m.ResetTask()
 		return nil
+	case taskcompletion.EdgePartsUsed:
+		m.ResetPartsUsed()
+		return nil
 	}
 	return fmt.Errorf("unknown TaskCompletion edge %s", name)
+}
+
+// TaskDependencyMutation represents an operation that mutates the TaskDependency nodes in the graph.
+type TaskDependencyMutation struct {
+	config
+	op                Op
+	typ               string
+	id                *uuid.UUID
+	created_at        *time.Time
+	updated_at        *time.Time
+	group_id          *uuid.UUID
+	clearedFields     map[string]struct{}
+	task              *uuid.UUID
+	clearedtask       bool
+	depends_on        *uuid.UUID
+	cleareddepends_on bool
+	done              bool
+	oldValue          func(context.Context) (*TaskDependency, error)
+	predicates        []predicate.TaskDependency
+}
+
+var _ ent.Mutation = (*TaskDependencyMutation)(nil)
+
+// taskdependencyOption allows management of the mutation configuration using functional options.
+type taskdependencyOption func(*TaskDependencyMutation)
+
+// newTaskDependencyMutation creates new mutation for the TaskDependency entity.
+func newTaskDependencyMutation(c config, op Op, opts ...taskdependencyOption) *TaskDependencyMutation {
+	m := &TaskDependencyMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeTaskDependency,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withTaskDependencyID sets the ID field of the mutation.
+func withTaskDependencyID(id uuid.UUID) taskdependencyOption {
+	return func(m *TaskDependencyMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *TaskDependency
+		)
+		m.oldValue = func(ctx context.Context) (*TaskDependency, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().TaskDependency.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withTaskDependency sets the old TaskDependency of the mutation.
+func withTaskDependency(node *TaskDependency) taskdependencyOption {
+	return func(m *TaskDependencyMutation) {
+		m.oldValue = func(context.Context) (*TaskDependency, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m TaskDependencyMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m TaskDependencyMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of TaskDependency entities.
+func (m *TaskDependencyMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *TaskDependencyMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *TaskDependencyMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().TaskDependency.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *TaskDependencyMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *TaskDependencyMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the TaskDependency entity.
+// If the TaskDependency object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskDependencyMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *TaskDependencyMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *TaskDependencyMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *TaskDependencyMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the TaskDependency entity.
+// If the TaskDependency object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskDependencyMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *TaskDependencyMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *TaskDependencyMutation) SetGroupID(u uuid.UUID) {
+	m.group_id = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *TaskDependencyMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the TaskDependency entity.
+// If the TaskDependency object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskDependencyMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *TaskDependencyMutation) ResetGroupID() {
+	m.group_id = nil
+}
+
+// SetTaskID sets the "task_id" field.
+func (m *TaskDependencyMutation) SetTaskID(u uuid.UUID) {
+	m.task = &u
+}
+
+// TaskID returns the value of the "task_id" field in the mutation.
+func (m *TaskDependencyMutation) TaskID() (r uuid.UUID, exists bool) {
+	v := m.task
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTaskID returns the old "task_id" field's value of the TaskDependency entity.
+// If the TaskDependency object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskDependencyMutation) OldTaskID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTaskID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTaskID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTaskID: %w", err)
+	}
+	return oldValue.TaskID, nil
+}
+
+// ResetTaskID resets all changes to the "task_id" field.
+func (m *TaskDependencyMutation) ResetTaskID() {
+	m.task = nil
+}
+
+// SetDependsOnTaskID sets the "depends_on_task_id" field.
+func (m *TaskDependencyMutation) SetDependsOnTaskID(u uuid.UUID) {
+	m.depends_on = &u
+}
+
+// DependsOnTaskID returns the value of the "depends_on_task_id" field in the mutation.
+func (m *TaskDependencyMutation) DependsOnTaskID() (r uuid.UUID, exists bool) {
+	v := m.depends_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDependsOnTaskID returns the old "depends_on_task_id" field's value of the TaskDependency entity.
+// If the TaskDependency object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskDependencyMutation) OldDependsOnTaskID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDependsOnTaskID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDependsOnTaskID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDependsOnTaskID: %w", err)
+	}
+	return oldValue.DependsOnTaskID, nil
+}
+
+// ResetDependsOnTaskID resets all changes to the "depends_on_task_id" field.
+func (m *TaskDependencyMutation) ResetDependsOnTaskID() {
+	m.depends_on = nil
+}
+
+// ClearTask clears the "task" edge to the Task entity.
+func (m *TaskDependencyMutation) ClearTask() {
+	m.clearedtask = true
+	m.clearedFields[taskdependency.FieldTaskID] = struct{}{}
+}
+
+// TaskCleared reports if the "task" edge to the Task entity was cleared.
+func (m *TaskDependencyMutation) TaskCleared() bool {
+	return m.clearedtask
+}
+
+// TaskIDs returns the "task" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TaskID instead. It exists only for internal usage by the builders.
+func (m *TaskDependencyMutation) TaskIDs() (ids []uuid.UUID) {
+	if id := m.task; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTask resets all changes to the "task" edge.
+func (m *TaskDependencyMutation) ResetTask() {
+	m.task = nil
+	m.clearedtask = false
+}
+
+// SetDependsOnID sets the "depends_on" edge to the Task entity by id.
+func (m *TaskDependencyMutation) SetDependsOnID(id uuid.UUID) {
+	m.depends_on = &id
+}
+
+// ClearDependsOn clears the "depends_on" edge to the Task entity.
+func (m *TaskDependencyMutation) ClearDependsOn() {
+	m.cleareddepends_on = true
+	m.clearedFields[taskdependency.FieldDependsOnTaskID] = struct{}{}
+}
+
+// DependsOnCleared reports if the "depends_on" edge to the Task entity was cleared.
+func (m *TaskDependencyMutation) DependsOnCleared() bool {
+	return m.cleareddepends_on
+}
+
+// DependsOnID returns the "depends_on" edge ID in the mutation.
+func (m *TaskDependencyMutation) DependsOnID() (id uuid.UUID, exists bool) {
+	if m.depends_on != nil {
+		return *m.depends_on, true
+	}
+	return
+}
+
+// DependsOnIDs returns the "depends_on" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// DependsOnID instead. It exists only for internal usage by the builders.
+func (m *TaskDependencyMutation) DependsOnIDs() (ids []uuid.UUID) {
+	if id := m.depends_on; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetDependsOn resets all changes to the "depends_on" edge.
+func (m *TaskDependencyMutation) ResetDependsOn() {
+	m.depends_on = nil
+	m.cleareddepends_on = false
+}
+
+// Where appends a list predicates to the TaskDependencyMutation builder.
+func (m *TaskDependencyMutation) Where(ps ...predicate.TaskDependency) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the TaskDependencyMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *TaskDependencyMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.TaskDependency, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *TaskDependencyMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *TaskDependencyMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (TaskDependency).
+func (m *TaskDependencyMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *TaskDependencyMutation) Fields() []string {
+	fields := make([]string, 0, 5)
+	if m.created_at != nil {
+		fields = append(fields, taskdependency.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, taskdependency.FieldUpdatedAt)
+	}
+	if m.group_id != nil {
+		fields = append(fields, taskdependency.FieldGroupID)
+	}
+	if m.task != nil {
+		fields = append(fields, taskdependency.FieldTaskID)
+	}
+	if m.depends_on != nil {
+		fields = append(fields, taskdependency.FieldDependsOnTaskID)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *TaskDependencyMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case taskdependency.FieldCreatedAt:
+		return m.CreatedAt()
+	case taskdependency.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case taskdependency.FieldGroupID:
+		return m.GroupID()
+	case taskdependency.FieldTaskID:
+		return m.TaskID()
+	case taskdependency.FieldDependsOnTaskID:
+		return m.DependsOnTaskID()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *TaskDependencyMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case taskdependency.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case taskdependency.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case taskdependency.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case taskdependency.FieldTaskID:
+		return m.OldTaskID(ctx)
+	case taskdependency.FieldDependsOnTaskID:
+		return m.OldDependsOnTaskID(ctx)
+	}
+	return nil, fmt.Errorf("unknown TaskDependency field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TaskDependencyMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case taskdependency.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case taskdependency.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case taskdependency.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case taskdependency.FieldTaskID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTaskID(v)
+		return nil
+	case taskdependency.FieldDependsOnTaskID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDependsOnTaskID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TaskDependency field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *TaskDependencyMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *TaskDependencyMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TaskDependencyMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown TaskDependency numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *TaskDependencyMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *TaskDependencyMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *TaskDependencyMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown TaskDependency nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *TaskDependencyMutation) ResetField(name string) error {
+	switch name {
+	case taskdependency.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case taskdependency.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case taskdependency.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case taskdependency.FieldTaskID:
+		m.ResetTaskID()
+		return nil
+	case taskdependency.FieldDependsOnTaskID:
+		m.ResetDependsOnTaskID()
+		return nil
+	}
+	return fmt.Errorf("unknown TaskDependency field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *TaskDependencyMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.task != nil {
+		edges = append(edges, taskdependency.EdgeTask)
+	}
+	if m.depends_on != nil {
+		edges = append(edges, taskdependency.EdgeDependsOn)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *TaskDependencyMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case taskdependency.EdgeTask:
+		if id := m.task; id != nil {
+			return []ent.Value{*id}
+		}
+	case taskdependency.EdgeDependsOn:
+		if id := m.depends_on; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *TaskDependencyMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *TaskDependencyMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *TaskDependencyMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedtask {
+		edges = append(edges, taskdependency.EdgeTask)
+	}
+	if m.cleareddepends_on {
+		edges = append(edges, taskdependency.EdgeDependsOn)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *TaskDependencyMutation) EdgeCleared(name string) bool {
+	switch name {
+	case taskdependency.EdgeTask:
+		return m.clearedtask
+	case taskdependency.EdgeDependsOn:
+		return m.cleareddepends_on
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *TaskDependencyMutation) ClearEdge(name string) error {
+	switch name {
+	case taskdependency.EdgeTask:
+		m.ClearTask()
+		return nil
+	case taskdependency.EdgeDependsOn:
+		m.ClearDependsOn()
+		return nil
+	}
+	return fmt.Errorf("unknown TaskDependency unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *TaskDependencyMutation) ResetEdge(name string) error {
+	switch name {
+	case taskdependency.EdgeTask:
+		m.ResetTask()
+		return nil
+	case taskdependency.EdgeDependsOn:
+		m.ResetDependsOn()
+		return nil
+	}
+	return fmt.Errorf("unknown TaskDependency edge %s", name)
+}
+
+// TaskPartRequirementMutation represents an operation that mutates the TaskPartRequirement nodes in the graph.
+type TaskPartRequirementMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *uuid.UUID
+	created_at    *time.Time
+	updated_at    *time.Time
+	group_id      *uuid.UUID
+	entity_id     *uuid.UUID
+	quantity      *float64
+	addquantity   *float64
+	clearedFields map[string]struct{}
+	task          *uuid.UUID
+	clearedtask   bool
+	done          bool
+	oldValue      func(context.Context) (*TaskPartRequirement, error)
+	predicates    []predicate.TaskPartRequirement
+}
+
+var _ ent.Mutation = (*TaskPartRequirementMutation)(nil)
+
+// taskpartrequirementOption allows management of the mutation configuration using functional options.
+type taskpartrequirementOption func(*TaskPartRequirementMutation)
+
+// newTaskPartRequirementMutation creates new mutation for the TaskPartRequirement entity.
+func newTaskPartRequirementMutation(c config, op Op, opts ...taskpartrequirementOption) *TaskPartRequirementMutation {
+	m := &TaskPartRequirementMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeTaskPartRequirement,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withTaskPartRequirementID sets the ID field of the mutation.
+func withTaskPartRequirementID(id uuid.UUID) taskpartrequirementOption {
+	return func(m *TaskPartRequirementMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *TaskPartRequirement
+		)
+		m.oldValue = func(ctx context.Context) (*TaskPartRequirement, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().TaskPartRequirement.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withTaskPartRequirement sets the old TaskPartRequirement of the mutation.
+func withTaskPartRequirement(node *TaskPartRequirement) taskpartrequirementOption {
+	return func(m *TaskPartRequirementMutation) {
+		m.oldValue = func(context.Context) (*TaskPartRequirement, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m TaskPartRequirementMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m TaskPartRequirementMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of TaskPartRequirement entities.
+func (m *TaskPartRequirementMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *TaskPartRequirementMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *TaskPartRequirementMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().TaskPartRequirement.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *TaskPartRequirementMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *TaskPartRequirementMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the TaskPartRequirement entity.
+// If the TaskPartRequirement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskPartRequirementMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *TaskPartRequirementMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *TaskPartRequirementMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *TaskPartRequirementMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the TaskPartRequirement entity.
+// If the TaskPartRequirement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskPartRequirementMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *TaskPartRequirementMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *TaskPartRequirementMutation) SetGroupID(u uuid.UUID) {
+	m.group_id = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *TaskPartRequirementMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the TaskPartRequirement entity.
+// If the TaskPartRequirement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskPartRequirementMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *TaskPartRequirementMutation) ResetGroupID() {
+	m.group_id = nil
+}
+
+// SetTaskID sets the "task_id" field.
+func (m *TaskPartRequirementMutation) SetTaskID(u uuid.UUID) {
+	m.task = &u
+}
+
+// TaskID returns the value of the "task_id" field in the mutation.
+func (m *TaskPartRequirementMutation) TaskID() (r uuid.UUID, exists bool) {
+	v := m.task
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTaskID returns the old "task_id" field's value of the TaskPartRequirement entity.
+// If the TaskPartRequirement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskPartRequirementMutation) OldTaskID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTaskID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTaskID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTaskID: %w", err)
+	}
+	return oldValue.TaskID, nil
+}
+
+// ResetTaskID resets all changes to the "task_id" field.
+func (m *TaskPartRequirementMutation) ResetTaskID() {
+	m.task = nil
+}
+
+// SetEntityID sets the "entity_id" field.
+func (m *TaskPartRequirementMutation) SetEntityID(u uuid.UUID) {
+	m.entity_id = &u
+}
+
+// EntityID returns the value of the "entity_id" field in the mutation.
+func (m *TaskPartRequirementMutation) EntityID() (r uuid.UUID, exists bool) {
+	v := m.entity_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEntityID returns the old "entity_id" field's value of the TaskPartRequirement entity.
+// If the TaskPartRequirement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskPartRequirementMutation) OldEntityID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEntityID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEntityID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEntityID: %w", err)
+	}
+	return oldValue.EntityID, nil
+}
+
+// ResetEntityID resets all changes to the "entity_id" field.
+func (m *TaskPartRequirementMutation) ResetEntityID() {
+	m.entity_id = nil
+}
+
+// SetQuantity sets the "quantity" field.
+func (m *TaskPartRequirementMutation) SetQuantity(f float64) {
+	m.quantity = &f
+	m.addquantity = nil
+}
+
+// Quantity returns the value of the "quantity" field in the mutation.
+func (m *TaskPartRequirementMutation) Quantity() (r float64, exists bool) {
+	v := m.quantity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldQuantity returns the old "quantity" field's value of the TaskPartRequirement entity.
+// If the TaskPartRequirement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskPartRequirementMutation) OldQuantity(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldQuantity is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldQuantity requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldQuantity: %w", err)
+	}
+	return oldValue.Quantity, nil
+}
+
+// AddQuantity adds f to the "quantity" field.
+func (m *TaskPartRequirementMutation) AddQuantity(f float64) {
+	if m.addquantity != nil {
+		*m.addquantity += f
+	} else {
+		m.addquantity = &f
+	}
+}
+
+// AddedQuantity returns the value that was added to the "quantity" field in this mutation.
+func (m *TaskPartRequirementMutation) AddedQuantity() (r float64, exists bool) {
+	v := m.addquantity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetQuantity resets all changes to the "quantity" field.
+func (m *TaskPartRequirementMutation) ResetQuantity() {
+	m.quantity = nil
+	m.addquantity = nil
+}
+
+// ClearTask clears the "task" edge to the Task entity.
+func (m *TaskPartRequirementMutation) ClearTask() {
+	m.clearedtask = true
+	m.clearedFields[taskpartrequirement.FieldTaskID] = struct{}{}
+}
+
+// TaskCleared reports if the "task" edge to the Task entity was cleared.
+func (m *TaskPartRequirementMutation) TaskCleared() bool {
+	return m.clearedtask
+}
+
+// TaskIDs returns the "task" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TaskID instead. It exists only for internal usage by the builders.
+func (m *TaskPartRequirementMutation) TaskIDs() (ids []uuid.UUID) {
+	if id := m.task; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTask resets all changes to the "task" edge.
+func (m *TaskPartRequirementMutation) ResetTask() {
+	m.task = nil
+	m.clearedtask = false
+}
+
+// Where appends a list predicates to the TaskPartRequirementMutation builder.
+func (m *TaskPartRequirementMutation) Where(ps ...predicate.TaskPartRequirement) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the TaskPartRequirementMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *TaskPartRequirementMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.TaskPartRequirement, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *TaskPartRequirementMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *TaskPartRequirementMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (TaskPartRequirement).
+func (m *TaskPartRequirementMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *TaskPartRequirementMutation) Fields() []string {
+	fields := make([]string, 0, 6)
+	if m.created_at != nil {
+		fields = append(fields, taskpartrequirement.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, taskpartrequirement.FieldUpdatedAt)
+	}
+	if m.group_id != nil {
+		fields = append(fields, taskpartrequirement.FieldGroupID)
+	}
+	if m.task != nil {
+		fields = append(fields, taskpartrequirement.FieldTaskID)
+	}
+	if m.entity_id != nil {
+		fields = append(fields, taskpartrequirement.FieldEntityID)
+	}
+	if m.quantity != nil {
+		fields = append(fields, taskpartrequirement.FieldQuantity)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *TaskPartRequirementMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case taskpartrequirement.FieldCreatedAt:
+		return m.CreatedAt()
+	case taskpartrequirement.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case taskpartrequirement.FieldGroupID:
+		return m.GroupID()
+	case taskpartrequirement.FieldTaskID:
+		return m.TaskID()
+	case taskpartrequirement.FieldEntityID:
+		return m.EntityID()
+	case taskpartrequirement.FieldQuantity:
+		return m.Quantity()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *TaskPartRequirementMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case taskpartrequirement.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case taskpartrequirement.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case taskpartrequirement.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case taskpartrequirement.FieldTaskID:
+		return m.OldTaskID(ctx)
+	case taskpartrequirement.FieldEntityID:
+		return m.OldEntityID(ctx)
+	case taskpartrequirement.FieldQuantity:
+		return m.OldQuantity(ctx)
+	}
+	return nil, fmt.Errorf("unknown TaskPartRequirement field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TaskPartRequirementMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case taskpartrequirement.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case taskpartrequirement.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case taskpartrequirement.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case taskpartrequirement.FieldTaskID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTaskID(v)
+		return nil
+	case taskpartrequirement.FieldEntityID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEntityID(v)
+		return nil
+	case taskpartrequirement.FieldQuantity:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetQuantity(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TaskPartRequirement field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *TaskPartRequirementMutation) AddedFields() []string {
+	var fields []string
+	if m.addquantity != nil {
+		fields = append(fields, taskpartrequirement.FieldQuantity)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *TaskPartRequirementMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case taskpartrequirement.FieldQuantity:
+		return m.AddedQuantity()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TaskPartRequirementMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case taskpartrequirement.FieldQuantity:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddQuantity(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TaskPartRequirement numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *TaskPartRequirementMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *TaskPartRequirementMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *TaskPartRequirementMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown TaskPartRequirement nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *TaskPartRequirementMutation) ResetField(name string) error {
+	switch name {
+	case taskpartrequirement.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case taskpartrequirement.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case taskpartrequirement.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case taskpartrequirement.FieldTaskID:
+		m.ResetTaskID()
+		return nil
+	case taskpartrequirement.FieldEntityID:
+		m.ResetEntityID()
+		return nil
+	case taskpartrequirement.FieldQuantity:
+		m.ResetQuantity()
+		return nil
+	}
+	return fmt.Errorf("unknown TaskPartRequirement field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *TaskPartRequirementMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.task != nil {
+		edges = append(edges, taskpartrequirement.EdgeTask)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *TaskPartRequirementMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case taskpartrequirement.EdgeTask:
+		if id := m.task; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *TaskPartRequirementMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *TaskPartRequirementMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *TaskPartRequirementMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedtask {
+		edges = append(edges, taskpartrequirement.EdgeTask)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *TaskPartRequirementMutation) EdgeCleared(name string) bool {
+	switch name {
+	case taskpartrequirement.EdgeTask:
+		return m.clearedtask
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *TaskPartRequirementMutation) ClearEdge(name string) error {
+	switch name {
+	case taskpartrequirement.EdgeTask:
+		m.ClearTask()
+		return nil
+	}
+	return fmt.Errorf("unknown TaskPartRequirement unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *TaskPartRequirementMutation) ResetEdge(name string) error {
+	switch name {
+	case taskpartrequirement.EdgeTask:
+		m.ResetTask()
+		return nil
+	}
+	return fmt.Errorf("unknown TaskPartRequirement edge %s", name)
+}
+
+// TaskPartUsageMutation represents an operation that mutates the TaskPartUsage nodes in the graph.
+type TaskPartUsageMutation struct {
+	config
+	op                Op
+	typ               string
+	id                *uuid.UUID
+	created_at        *time.Time
+	updated_at        *time.Time
+	group_id          *uuid.UUID
+	entity_id         *uuid.UUID
+	quantity          *float64
+	addquantity       *float64
+	clearedFields     map[string]struct{}
+	completion        *uuid.UUID
+	clearedcompletion bool
+	done              bool
+	oldValue          func(context.Context) (*TaskPartUsage, error)
+	predicates        []predicate.TaskPartUsage
+}
+
+var _ ent.Mutation = (*TaskPartUsageMutation)(nil)
+
+// taskpartusageOption allows management of the mutation configuration using functional options.
+type taskpartusageOption func(*TaskPartUsageMutation)
+
+// newTaskPartUsageMutation creates new mutation for the TaskPartUsage entity.
+func newTaskPartUsageMutation(c config, op Op, opts ...taskpartusageOption) *TaskPartUsageMutation {
+	m := &TaskPartUsageMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeTaskPartUsage,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withTaskPartUsageID sets the ID field of the mutation.
+func withTaskPartUsageID(id uuid.UUID) taskpartusageOption {
+	return func(m *TaskPartUsageMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *TaskPartUsage
+		)
+		m.oldValue = func(ctx context.Context) (*TaskPartUsage, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().TaskPartUsage.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withTaskPartUsage sets the old TaskPartUsage of the mutation.
+func withTaskPartUsage(node *TaskPartUsage) taskpartusageOption {
+	return func(m *TaskPartUsageMutation) {
+		m.oldValue = func(context.Context) (*TaskPartUsage, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m TaskPartUsageMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m TaskPartUsageMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of TaskPartUsage entities.
+func (m *TaskPartUsageMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *TaskPartUsageMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *TaskPartUsageMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().TaskPartUsage.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *TaskPartUsageMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *TaskPartUsageMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the TaskPartUsage entity.
+// If the TaskPartUsage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskPartUsageMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *TaskPartUsageMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *TaskPartUsageMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *TaskPartUsageMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the TaskPartUsage entity.
+// If the TaskPartUsage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskPartUsageMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *TaskPartUsageMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *TaskPartUsageMutation) SetGroupID(u uuid.UUID) {
+	m.group_id = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *TaskPartUsageMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the TaskPartUsage entity.
+// If the TaskPartUsage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskPartUsageMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *TaskPartUsageMutation) ResetGroupID() {
+	m.group_id = nil
+}
+
+// SetTaskCompletionID sets the "task_completion_id" field.
+func (m *TaskPartUsageMutation) SetTaskCompletionID(u uuid.UUID) {
+	m.completion = &u
+}
+
+// TaskCompletionID returns the value of the "task_completion_id" field in the mutation.
+func (m *TaskPartUsageMutation) TaskCompletionID() (r uuid.UUID, exists bool) {
+	v := m.completion
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTaskCompletionID returns the old "task_completion_id" field's value of the TaskPartUsage entity.
+// If the TaskPartUsage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskPartUsageMutation) OldTaskCompletionID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTaskCompletionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTaskCompletionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTaskCompletionID: %w", err)
+	}
+	return oldValue.TaskCompletionID, nil
+}
+
+// ResetTaskCompletionID resets all changes to the "task_completion_id" field.
+func (m *TaskPartUsageMutation) ResetTaskCompletionID() {
+	m.completion = nil
+}
+
+// SetEntityID sets the "entity_id" field.
+func (m *TaskPartUsageMutation) SetEntityID(u uuid.UUID) {
+	m.entity_id = &u
+}
+
+// EntityID returns the value of the "entity_id" field in the mutation.
+func (m *TaskPartUsageMutation) EntityID() (r uuid.UUID, exists bool) {
+	v := m.entity_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEntityID returns the old "entity_id" field's value of the TaskPartUsage entity.
+// If the TaskPartUsage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskPartUsageMutation) OldEntityID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEntityID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEntityID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEntityID: %w", err)
+	}
+	return oldValue.EntityID, nil
+}
+
+// ResetEntityID resets all changes to the "entity_id" field.
+func (m *TaskPartUsageMutation) ResetEntityID() {
+	m.entity_id = nil
+}
+
+// SetQuantity sets the "quantity" field.
+func (m *TaskPartUsageMutation) SetQuantity(f float64) {
+	m.quantity = &f
+	m.addquantity = nil
+}
+
+// Quantity returns the value of the "quantity" field in the mutation.
+func (m *TaskPartUsageMutation) Quantity() (r float64, exists bool) {
+	v := m.quantity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldQuantity returns the old "quantity" field's value of the TaskPartUsage entity.
+// If the TaskPartUsage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskPartUsageMutation) OldQuantity(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldQuantity is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldQuantity requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldQuantity: %w", err)
+	}
+	return oldValue.Quantity, nil
+}
+
+// AddQuantity adds f to the "quantity" field.
+func (m *TaskPartUsageMutation) AddQuantity(f float64) {
+	if m.addquantity != nil {
+		*m.addquantity += f
+	} else {
+		m.addquantity = &f
+	}
+}
+
+// AddedQuantity returns the value that was added to the "quantity" field in this mutation.
+func (m *TaskPartUsageMutation) AddedQuantity() (r float64, exists bool) {
+	v := m.addquantity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetQuantity resets all changes to the "quantity" field.
+func (m *TaskPartUsageMutation) ResetQuantity() {
+	m.quantity = nil
+	m.addquantity = nil
+}
+
+// SetCompletionID sets the "completion" edge to the TaskCompletion entity by id.
+func (m *TaskPartUsageMutation) SetCompletionID(id uuid.UUID) {
+	m.completion = &id
+}
+
+// ClearCompletion clears the "completion" edge to the TaskCompletion entity.
+func (m *TaskPartUsageMutation) ClearCompletion() {
+	m.clearedcompletion = true
+	m.clearedFields[taskpartusage.FieldTaskCompletionID] = struct{}{}
+}
+
+// CompletionCleared reports if the "completion" edge to the TaskCompletion entity was cleared.
+func (m *TaskPartUsageMutation) CompletionCleared() bool {
+	return m.clearedcompletion
+}
+
+// CompletionID returns the "completion" edge ID in the mutation.
+func (m *TaskPartUsageMutation) CompletionID() (id uuid.UUID, exists bool) {
+	if m.completion != nil {
+		return *m.completion, true
+	}
+	return
+}
+
+// CompletionIDs returns the "completion" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CompletionID instead. It exists only for internal usage by the builders.
+func (m *TaskPartUsageMutation) CompletionIDs() (ids []uuid.UUID) {
+	if id := m.completion; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCompletion resets all changes to the "completion" edge.
+func (m *TaskPartUsageMutation) ResetCompletion() {
+	m.completion = nil
+	m.clearedcompletion = false
+}
+
+// Where appends a list predicates to the TaskPartUsageMutation builder.
+func (m *TaskPartUsageMutation) Where(ps ...predicate.TaskPartUsage) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the TaskPartUsageMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *TaskPartUsageMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.TaskPartUsage, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *TaskPartUsageMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *TaskPartUsageMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (TaskPartUsage).
+func (m *TaskPartUsageMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *TaskPartUsageMutation) Fields() []string {
+	fields := make([]string, 0, 6)
+	if m.created_at != nil {
+		fields = append(fields, taskpartusage.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, taskpartusage.FieldUpdatedAt)
+	}
+	if m.group_id != nil {
+		fields = append(fields, taskpartusage.FieldGroupID)
+	}
+	if m.completion != nil {
+		fields = append(fields, taskpartusage.FieldTaskCompletionID)
+	}
+	if m.entity_id != nil {
+		fields = append(fields, taskpartusage.FieldEntityID)
+	}
+	if m.quantity != nil {
+		fields = append(fields, taskpartusage.FieldQuantity)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *TaskPartUsageMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case taskpartusage.FieldCreatedAt:
+		return m.CreatedAt()
+	case taskpartusage.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case taskpartusage.FieldGroupID:
+		return m.GroupID()
+	case taskpartusage.FieldTaskCompletionID:
+		return m.TaskCompletionID()
+	case taskpartusage.FieldEntityID:
+		return m.EntityID()
+	case taskpartusage.FieldQuantity:
+		return m.Quantity()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *TaskPartUsageMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case taskpartusage.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case taskpartusage.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case taskpartusage.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case taskpartusage.FieldTaskCompletionID:
+		return m.OldTaskCompletionID(ctx)
+	case taskpartusage.FieldEntityID:
+		return m.OldEntityID(ctx)
+	case taskpartusage.FieldQuantity:
+		return m.OldQuantity(ctx)
+	}
+	return nil, fmt.Errorf("unknown TaskPartUsage field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TaskPartUsageMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case taskpartusage.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case taskpartusage.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case taskpartusage.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case taskpartusage.FieldTaskCompletionID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTaskCompletionID(v)
+		return nil
+	case taskpartusage.FieldEntityID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEntityID(v)
+		return nil
+	case taskpartusage.FieldQuantity:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetQuantity(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TaskPartUsage field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *TaskPartUsageMutation) AddedFields() []string {
+	var fields []string
+	if m.addquantity != nil {
+		fields = append(fields, taskpartusage.FieldQuantity)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *TaskPartUsageMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case taskpartusage.FieldQuantity:
+		return m.AddedQuantity()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TaskPartUsageMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case taskpartusage.FieldQuantity:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddQuantity(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TaskPartUsage numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *TaskPartUsageMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *TaskPartUsageMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *TaskPartUsageMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown TaskPartUsage nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *TaskPartUsageMutation) ResetField(name string) error {
+	switch name {
+	case taskpartusage.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case taskpartusage.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case taskpartusage.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case taskpartusage.FieldTaskCompletionID:
+		m.ResetTaskCompletionID()
+		return nil
+	case taskpartusage.FieldEntityID:
+		m.ResetEntityID()
+		return nil
+	case taskpartusage.FieldQuantity:
+		m.ResetQuantity()
+		return nil
+	}
+	return fmt.Errorf("unknown TaskPartUsage field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *TaskPartUsageMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.completion != nil {
+		edges = append(edges, taskpartusage.EdgeCompletion)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *TaskPartUsageMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case taskpartusage.EdgeCompletion:
+		if id := m.completion; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *TaskPartUsageMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *TaskPartUsageMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *TaskPartUsageMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedcompletion {
+		edges = append(edges, taskpartusage.EdgeCompletion)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *TaskPartUsageMutation) EdgeCleared(name string) bool {
+	switch name {
+	case taskpartusage.EdgeCompletion:
+		return m.clearedcompletion
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *TaskPartUsageMutation) ClearEdge(name string) error {
+	switch name {
+	case taskpartusage.EdgeCompletion:
+		m.ClearCompletion()
+		return nil
+	}
+	return fmt.Errorf("unknown TaskPartUsage unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *TaskPartUsageMutation) ResetEdge(name string) error {
+	switch name {
+	case taskpartusage.EdgeCompletion:
+		m.ResetCompletion()
+		return nil
+	}
+	return fmt.Errorf("unknown TaskPartUsage edge %s", name)
 }

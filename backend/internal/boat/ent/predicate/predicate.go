@@ -17,3 +17,12 @@ type Task func(*sql.Selector)
 
 // TaskCompletion is the predicate function for taskcompletion builders.
 type TaskCompletion func(*sql.Selector)
+
+// TaskDependency is the predicate function for taskdependency builders.
+type TaskDependency func(*sql.Selector)
+
+// TaskPartRequirement is the predicate function for taskpartrequirement builders.
+type TaskPartRequirement func(*sql.Selector)
+
+// TaskPartUsage is the predicate function for taskpartusage builders.
+type TaskPartUsage func(*sql.Selector)

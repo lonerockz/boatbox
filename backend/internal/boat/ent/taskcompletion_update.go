@@ -15,6 +15,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/task"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskcompletion"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskpartusage"
 )
 
 // TaskCompletionUpdate is the builder for updating TaskCompletion entities.
@@ -123,6 +124,21 @@ func (_u *TaskCompletionUpdate) SetTask(v *Task) *TaskCompletionUpdate {
 	return _u.SetTaskID(v.ID)
 }
 
+// AddPartsUsedIDs adds the "parts_used" edge to the TaskPartUsage entity by IDs.
+func (_u *TaskCompletionUpdate) AddPartsUsedIDs(ids ...uuid.UUID) *TaskCompletionUpdate {
+	_u.mutation.AddPartsUsedIDs(ids...)
+	return _u
+}
+
+// AddPartsUsed adds the "parts_used" edges to the TaskPartUsage entity.
+func (_u *TaskCompletionUpdate) AddPartsUsed(v ...*TaskPartUsage) *TaskCompletionUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddPartsUsedIDs(ids...)
+}
+
 // Mutation returns the TaskCompletionMutation object of the builder.
 func (_u *TaskCompletionUpdate) Mutation() *TaskCompletionMutation {
 	return _u.mutation
@@ -132,6 +148,27 @@ func (_u *TaskCompletionUpdate) Mutation() *TaskCompletionMutation {
 func (_u *TaskCompletionUpdate) ClearTask() *TaskCompletionUpdate {
 	_u.mutation.ClearTask()
 	return _u
+}
+
+// ClearPartsUsed clears all "parts_used" edges to the TaskPartUsage entity.
+func (_u *TaskCompletionUpdate) ClearPartsUsed() *TaskCompletionUpdate {
+	_u.mutation.ClearPartsUsed()
+	return _u
+}
+
+// RemovePartsUsedIDs removes the "parts_used" edge to TaskPartUsage entities by IDs.
+func (_u *TaskCompletionUpdate) RemovePartsUsedIDs(ids ...uuid.UUID) *TaskCompletionUpdate {
+	_u.mutation.RemovePartsUsedIDs(ids...)
+	return _u
+}
+
+// RemovePartsUsed removes "parts_used" edges to TaskPartUsage entities.
+func (_u *TaskCompletionUpdate) RemovePartsUsed(v ...*TaskPartUsage) *TaskCompletionUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemovePartsUsedIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -238,6 +275,51 @@ func (_u *TaskCompletionUpdate) sqlSave(ctx context.Context) (_node int, err err
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(task.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.PartsUsedCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   taskcompletion.PartsUsedTable,
+			Columns: []string{taskcompletion.PartsUsedColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taskpartusage.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedPartsUsedIDs(); len(nodes) > 0 && !_u.mutation.PartsUsedCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   taskcompletion.PartsUsedTable,
+			Columns: []string{taskcompletion.PartsUsedColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taskpartusage.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.PartsUsedIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   taskcompletion.PartsUsedTable,
+			Columns: []string{taskcompletion.PartsUsedColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taskpartusage.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -358,6 +440,21 @@ func (_u *TaskCompletionUpdateOne) SetTask(v *Task) *TaskCompletionUpdateOne {
 	return _u.SetTaskID(v.ID)
 }
 
+// AddPartsUsedIDs adds the "parts_used" edge to the TaskPartUsage entity by IDs.
+func (_u *TaskCompletionUpdateOne) AddPartsUsedIDs(ids ...uuid.UUID) *TaskCompletionUpdateOne {
+	_u.mutation.AddPartsUsedIDs(ids...)
+	return _u
+}
+
+// AddPartsUsed adds the "parts_used" edges to the TaskPartUsage entity.
+func (_u *TaskCompletionUpdateOne) AddPartsUsed(v ...*TaskPartUsage) *TaskCompletionUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddPartsUsedIDs(ids...)
+}
+
 // Mutation returns the TaskCompletionMutation object of the builder.
 func (_u *TaskCompletionUpdateOne) Mutation() *TaskCompletionMutation {
 	return _u.mutation
@@ -367,6 +464,27 @@ func (_u *TaskCompletionUpdateOne) Mutation() *TaskCompletionMutation {
 func (_u *TaskCompletionUpdateOne) ClearTask() *TaskCompletionUpdateOne {
 	_u.mutation.ClearTask()
 	return _u
+}
+
+// ClearPartsUsed clears all "parts_used" edges to the TaskPartUsage entity.
+func (_u *TaskCompletionUpdateOne) ClearPartsUsed() *TaskCompletionUpdateOne {
+	_u.mutation.ClearPartsUsed()
+	return _u
+}
+
+// RemovePartsUsedIDs removes the "parts_used" edge to TaskPartUsage entities by IDs.
+func (_u *TaskCompletionUpdateOne) RemovePartsUsedIDs(ids ...uuid.UUID) *TaskCompletionUpdateOne {
+	_u.mutation.RemovePartsUsedIDs(ids...)
+	return _u
+}
+
+// RemovePartsUsed removes "parts_used" edges to TaskPartUsage entities.
+func (_u *TaskCompletionUpdateOne) RemovePartsUsed(v ...*TaskPartUsage) *TaskCompletionUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemovePartsUsedIDs(ids...)
 }
 
 // Where appends a list predicates to the TaskCompletionUpdate builder.
@@ -503,6 +621,51 @@ func (_u *TaskCompletionUpdateOne) sqlSave(ctx context.Context) (_node *TaskComp
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(task.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.PartsUsedCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   taskcompletion.PartsUsedTable,
+			Columns: []string{taskcompletion.PartsUsedColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taskpartusage.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedPartsUsedIDs(); len(nodes) > 0 && !_u.mutation.PartsUsedCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   taskcompletion.PartsUsedTable,
+			Columns: []string{taskcompletion.PartsUsedColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taskpartusage.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.PartsUsedIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   taskcompletion.PartsUsedTable,
+			Columns: []string{taskcompletion.PartsUsedColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taskpartusage.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

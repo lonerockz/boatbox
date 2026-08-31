@@ -31,6 +31,8 @@ const (
 	FieldNotes = "notes"
 	// EdgeTask holds the string denoting the task edge name in mutations.
 	EdgeTask = "task"
+	// EdgePartsUsed holds the string denoting the parts_used edge name in mutations.
+	EdgePartsUsed = "parts_used"
 	// Table holds the table name of the taskcompletion in the database.
 	Table = "task_completions"
 	// TaskTable is the table that holds the task relation/edge.
@@ -40,6 +42,13 @@ const (
 	TaskInverseTable = "tasks"
 	// TaskColumn is the table column denoting the task relation/edge.
 	TaskColumn = "task_id"
+	// PartsUsedTable is the table that holds the parts_used relation/edge.
+	PartsUsedTable = "task_part_usages"
+	// PartsUsedInverseTable is the table name for the TaskPartUsage entity.
+	// It exists in this package in order to avoid circular dependency with the "taskpartusage" package.
+	PartsUsedInverseTable = "task_part_usages"
+	// PartsUsedColumn is the table column denoting the parts_used relation/edge.
+	PartsUsedColumn = "task_completion_id"
 )
 
 // Columns holds all SQL columns for taskcompletion fields.
@@ -128,10 +137,31 @@ func ByTaskField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newTaskStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByPartsUsedCount orders the results by parts_used count.
+func ByPartsUsedCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newPartsUsedStep(), opts...)
+	}
+}
+
+// ByPartsUsed orders the results by parts_used terms.
+func ByPartsUsed(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newPartsUsedStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newTaskStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(TaskInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, TaskTable, TaskColumn),
+	)
+}
+func newPartsUsedStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(PartsUsedInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, PartsUsedTable, PartsUsedColumn),
 	)
 }

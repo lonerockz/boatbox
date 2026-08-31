@@ -20,6 +20,12 @@ type Tx struct {
 	Task *TaskClient
 	// TaskCompletion is the client for interacting with the TaskCompletion builders.
 	TaskCompletion *TaskCompletionClient
+	// TaskDependency is the client for interacting with the TaskDependency builders.
+	TaskDependency *TaskDependencyClient
+	// TaskPartRequirement is the client for interacting with the TaskPartRequirement builders.
+	TaskPartRequirement *TaskPartRequirementClient
+	// TaskPartUsage is the client for interacting with the TaskPartUsage builders.
+	TaskPartUsage *TaskPartUsageClient
 
 	// lazily loaded.
 	client     *Client
@@ -155,6 +161,9 @@ func (tx *Tx) init() {
 	tx.Qualification = NewQualificationClient(tx.config)
 	tx.Task = NewTaskClient(tx.config)
 	tx.TaskCompletion = NewTaskCompletionClient(tx.config)
+	tx.TaskDependency = NewTaskDependencyClient(tx.config)
+	tx.TaskPartRequirement = NewTaskPartRequirementClient(tx.config)
+	tx.TaskPartUsage = NewTaskPartUsageClient(tx.config)
 }
 
 // txDriver wraps the given dialect.Tx with a nop dialect.Driver implementation.

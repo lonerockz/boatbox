@@ -4,6 +4,7 @@ package ent
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -15,16 +16,18 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/task"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskcompletion"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskpartusage"
 )
 
 // TaskCompletionQuery is the builder for querying TaskCompletion entities.
 type TaskCompletionQuery struct {
 	config
-	ctx        *QueryContext
-	order      []taskcompletion.OrderOption
-	inters     []Interceptor
-	predicates []predicate.TaskCompletion
-	withTask   *TaskQuery
+	ctx           *QueryContext
+	order         []taskcompletion.OrderOption
+	inters        []Interceptor
+	predicates    []predicate.TaskCompletion
+	withTask      *TaskQuery
+	withPartsUsed *TaskPartUsageQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -76,6 +79,28 @@ func (_q *TaskCompletionQuery) QueryTask() *TaskQuery {
 			sqlgraph.From(taskcompletion.Table, taskcompletion.FieldID, selector),
 			sqlgraph.To(task.Table, task.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, taskcompletion.TaskTable, taskcompletion.TaskColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryPartsUsed chains the current query on the "parts_used" edge.
+func (_q *TaskCompletionQuery) QueryPartsUsed() *TaskPartUsageQuery {
+	query := (&TaskPartUsageClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(taskcompletion.Table, taskcompletion.FieldID, selector),
+			sqlgraph.To(taskpartusage.Table, taskpartusage.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, taskcompletion.PartsUsedTable, taskcompletion.PartsUsedColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -270,12 +295,13 @@ func (_q *TaskCompletionQuery) Clone() *TaskCompletionQuery {
 		return nil
 	}
 	return &TaskCompletionQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]taskcompletion.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.TaskCompletion{}, _q.predicates...),
-		withTask:   _q.withTask.Clone(),
+		config:        _q.config,
+		ctx:           _q.ctx.Clone(),
+		order:         append([]taskcompletion.OrderOption{}, _q.order...),
+		inters:        append([]Interceptor{}, _q.inters...),
+		predicates:    append([]predicate.TaskCompletion{}, _q.predicates...),
+		withTask:      _q.withTask.Clone(),
+		withPartsUsed: _q.withPartsUsed.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -290,6 +316,17 @@ func (_q *TaskCompletionQuery) WithTask(opts ...func(*TaskQuery)) *TaskCompletio
 		opt(query)
 	}
 	_q.withTask = query
+	return _q
+}
+
+// WithPartsUsed tells the query-builder to eager-load the nodes that are connected to
+// the "parts_used" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *TaskCompletionQuery) WithPartsUsed(opts ...func(*TaskPartUsageQuery)) *TaskCompletionQuery {
+	query := (&TaskPartUsageClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withPartsUsed = query
 	return _q
 }
 
@@ -371,8 +408,9 @@ func (_q *TaskCompletionQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	var (
 		nodes       = []*TaskCompletion{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [2]bool{
 			_q.withTask != nil,
+			_q.withPartsUsed != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -396,6 +434,13 @@ func (_q *TaskCompletionQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	if query := _q.withTask; query != nil {
 		if err := _q.loadTask(ctx, query, nodes, nil,
 			func(n *TaskCompletion, e *Task) { n.Edges.Task = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withPartsUsed; query != nil {
+		if err := _q.loadPartsUsed(ctx, query, nodes,
+			func(n *TaskCompletion) { n.Edges.PartsUsed = []*TaskPartUsage{} },
+			func(n *TaskCompletion, e *TaskPartUsage) { n.Edges.PartsUsed = append(n.Edges.PartsUsed, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -428,6 +473,36 @@ func (_q *TaskCompletionQuery) loadTask(ctx context.Context, query *TaskQuery, n
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
+	}
+	return nil
+}
+func (_q *TaskCompletionQuery) loadPartsUsed(ctx context.Context, query *TaskPartUsageQuery, nodes []*TaskCompletion, init func(*TaskCompletion), assign func(*TaskCompletion, *TaskPartUsage)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*TaskCompletion)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(taskpartusage.FieldTaskCompletionID)
+	}
+	query.Where(predicate.TaskPartUsage(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(taskcompletion.PartsUsedColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.TaskCompletionID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "task_completion_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
 	}
 	return nil
 }

@@ -11,6 +11,9 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/schema"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/task"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskcompletion"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskdependency"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskpartrequirement"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskpartusage"
 )
 
 // The init function reads all schema descriptors with runtime code
@@ -122,6 +125,10 @@ func init() {
 	taskDescDescription := taskFields[1].Descriptor()
 	// task.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	task.DescriptionValidator = taskDescDescription.Validators[0].(func(string) error)
+	// taskDescCost is the schema descriptor for cost field.
+	taskDescCost := taskFields[10].Descriptor()
+	// task.DefaultCost holds the default value on creation for the cost field.
+	task.DefaultCost = taskDescCost.Default.(float64)
 	// taskDescID is the schema descriptor for id field.
 	taskDescID := taskMixinFields0[0].Descriptor()
 	// task.DefaultID holds the default value on creation for the id field.
@@ -153,4 +160,69 @@ func init() {
 	taskcompletionDescID := taskcompletionMixinFields0[0].Descriptor()
 	// taskcompletion.DefaultID holds the default value on creation for the id field.
 	taskcompletion.DefaultID = taskcompletionDescID.Default.(func() uuid.UUID)
+	taskdependencyMixin := schema.TaskDependency{}.Mixin()
+	taskdependencyMixinFields0 := taskdependencyMixin[0].Fields()
+	_ = taskdependencyMixinFields0
+	taskdependencyFields := schema.TaskDependency{}.Fields()
+	_ = taskdependencyFields
+	// taskdependencyDescCreatedAt is the schema descriptor for created_at field.
+	taskdependencyDescCreatedAt := taskdependencyMixinFields0[1].Descriptor()
+	// taskdependency.DefaultCreatedAt holds the default value on creation for the created_at field.
+	taskdependency.DefaultCreatedAt = taskdependencyDescCreatedAt.Default.(func() time.Time)
+	// taskdependencyDescUpdatedAt is the schema descriptor for updated_at field.
+	taskdependencyDescUpdatedAt := taskdependencyMixinFields0[2].Descriptor()
+	// taskdependency.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	taskdependency.DefaultUpdatedAt = taskdependencyDescUpdatedAt.Default.(func() time.Time)
+	// taskdependency.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	taskdependency.UpdateDefaultUpdatedAt = taskdependencyDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// taskdependencyDescID is the schema descriptor for id field.
+	taskdependencyDescID := taskdependencyMixinFields0[0].Descriptor()
+	// taskdependency.DefaultID holds the default value on creation for the id field.
+	taskdependency.DefaultID = taskdependencyDescID.Default.(func() uuid.UUID)
+	taskpartrequirementMixin := schema.TaskPartRequirement{}.Mixin()
+	taskpartrequirementMixinFields0 := taskpartrequirementMixin[0].Fields()
+	_ = taskpartrequirementMixinFields0
+	taskpartrequirementFields := schema.TaskPartRequirement{}.Fields()
+	_ = taskpartrequirementFields
+	// taskpartrequirementDescCreatedAt is the schema descriptor for created_at field.
+	taskpartrequirementDescCreatedAt := taskpartrequirementMixinFields0[1].Descriptor()
+	// taskpartrequirement.DefaultCreatedAt holds the default value on creation for the created_at field.
+	taskpartrequirement.DefaultCreatedAt = taskpartrequirementDescCreatedAt.Default.(func() time.Time)
+	// taskpartrequirementDescUpdatedAt is the schema descriptor for updated_at field.
+	taskpartrequirementDescUpdatedAt := taskpartrequirementMixinFields0[2].Descriptor()
+	// taskpartrequirement.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	taskpartrequirement.DefaultUpdatedAt = taskpartrequirementDescUpdatedAt.Default.(func() time.Time)
+	// taskpartrequirement.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	taskpartrequirement.UpdateDefaultUpdatedAt = taskpartrequirementDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// taskpartrequirementDescQuantity is the schema descriptor for quantity field.
+	taskpartrequirementDescQuantity := taskpartrequirementFields[2].Descriptor()
+	// taskpartrequirement.DefaultQuantity holds the default value on creation for the quantity field.
+	taskpartrequirement.DefaultQuantity = taskpartrequirementDescQuantity.Default.(float64)
+	// taskpartrequirementDescID is the schema descriptor for id field.
+	taskpartrequirementDescID := taskpartrequirementMixinFields0[0].Descriptor()
+	// taskpartrequirement.DefaultID holds the default value on creation for the id field.
+	taskpartrequirement.DefaultID = taskpartrequirementDescID.Default.(func() uuid.UUID)
+	taskpartusageMixin := schema.TaskPartUsage{}.Mixin()
+	taskpartusageMixinFields0 := taskpartusageMixin[0].Fields()
+	_ = taskpartusageMixinFields0
+	taskpartusageFields := schema.TaskPartUsage{}.Fields()
+	_ = taskpartusageFields
+	// taskpartusageDescCreatedAt is the schema descriptor for created_at field.
+	taskpartusageDescCreatedAt := taskpartusageMixinFields0[1].Descriptor()
+	// taskpartusage.DefaultCreatedAt holds the default value on creation for the created_at field.
+	taskpartusage.DefaultCreatedAt = taskpartusageDescCreatedAt.Default.(func() time.Time)
+	// taskpartusageDescUpdatedAt is the schema descriptor for updated_at field.
+	taskpartusageDescUpdatedAt := taskpartusageMixinFields0[2].Descriptor()
+	// taskpartusage.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	taskpartusage.DefaultUpdatedAt = taskpartusageDescUpdatedAt.Default.(func() time.Time)
+	// taskpartusage.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	taskpartusage.UpdateDefaultUpdatedAt = taskpartusageDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// taskpartusageDescQuantity is the schema descriptor for quantity field.
+	taskpartusageDescQuantity := taskpartusageFields[2].Descriptor()
+	// taskpartusage.DefaultQuantity holds the default value on creation for the quantity field.
+	taskpartusage.DefaultQuantity = taskpartusageDescQuantity.Default.(float64)
+	// taskpartusageDescID is the schema descriptor for id field.
+	taskpartusageDescID := taskpartusageMixinFields0[0].Descriptor()
+	// taskpartusage.DefaultID holds the default value on creation for the id field.
+	taskpartusage.DefaultID = taskpartusageDescID.Default.(func() uuid.UUID)
 }

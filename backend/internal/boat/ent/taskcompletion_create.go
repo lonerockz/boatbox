@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/task"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskcompletion"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskpartusage"
 )
 
 // TaskCompletionCreate is the builder for creating a TaskCompletion entity.
@@ -121,6 +122,21 @@ func (_c *TaskCompletionCreate) SetNillableID(v *uuid.UUID) *TaskCompletionCreat
 // SetTask sets the "task" edge to the Task entity.
 func (_c *TaskCompletionCreate) SetTask(v *Task) *TaskCompletionCreate {
 	return _c.SetTaskID(v.ID)
+}
+
+// AddPartsUsedIDs adds the "parts_used" edge to the TaskPartUsage entity by IDs.
+func (_c *TaskCompletionCreate) AddPartsUsedIDs(ids ...uuid.UUID) *TaskCompletionCreate {
+	_c.mutation.AddPartsUsedIDs(ids...)
+	return _c
+}
+
+// AddPartsUsed adds the "parts_used" edges to the TaskPartUsage entity.
+func (_c *TaskCompletionCreate) AddPartsUsed(v ...*TaskPartUsage) *TaskCompletionCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddPartsUsedIDs(ids...)
 }
 
 // Mutation returns the TaskCompletionMutation object of the builder.
@@ -275,6 +291,22 @@ func (_c *TaskCompletionCreate) createSpec() (*TaskCompletion, *sqlgraph.CreateS
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.TaskID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.PartsUsedIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   taskcompletion.PartsUsedTable,
+			Columns: []string{taskcompletion.PartsUsedColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taskpartusage.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

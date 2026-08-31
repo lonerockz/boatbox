@@ -40,10 +40,22 @@ const (
 	FieldAssignedUserID = "assigned_user_id"
 	// FieldRequiredQualificationID holds the string denoting the required_qualification_id field in the database.
 	FieldRequiredQualificationID = "required_qualification_id"
+	// FieldParentTaskID holds the string denoting the parent_task_id field in the database.
+	FieldParentTaskID = "parent_task_id"
+	// FieldCost holds the string denoting the cost field in the database.
+	FieldCost = "cost"
 	// EdgeRequiredQualification holds the string denoting the required_qualification edge name in mutations.
 	EdgeRequiredQualification = "required_qualification"
 	// EdgeCompletions holds the string denoting the completions edge name in mutations.
 	EdgeCompletions = "completions"
+	// EdgeParent holds the string denoting the parent edge name in mutations.
+	EdgeParent = "parent"
+	// EdgeSubtasks holds the string denoting the subtasks edge name in mutations.
+	EdgeSubtasks = "subtasks"
+	// EdgeDependencies holds the string denoting the dependencies edge name in mutations.
+	EdgeDependencies = "dependencies"
+	// EdgePartRequirements holds the string denoting the part_requirements edge name in mutations.
+	EdgePartRequirements = "part_requirements"
 	// Table holds the table name of the task in the database.
 	Table = "tasks"
 	// RequiredQualificationTable is the table that holds the required_qualification relation/edge.
@@ -60,6 +72,28 @@ const (
 	CompletionsInverseTable = "task_completions"
 	// CompletionsColumn is the table column denoting the completions relation/edge.
 	CompletionsColumn = "task_id"
+	// ParentTable is the table that holds the parent relation/edge.
+	ParentTable = "tasks"
+	// ParentColumn is the table column denoting the parent relation/edge.
+	ParentColumn = "parent_task_id"
+	// SubtasksTable is the table that holds the subtasks relation/edge.
+	SubtasksTable = "tasks"
+	// SubtasksColumn is the table column denoting the subtasks relation/edge.
+	SubtasksColumn = "parent_task_id"
+	// DependenciesTable is the table that holds the dependencies relation/edge.
+	DependenciesTable = "task_dependencies"
+	// DependenciesInverseTable is the table name for the TaskDependency entity.
+	// It exists in this package in order to avoid circular dependency with the "taskdependency" package.
+	DependenciesInverseTable = "task_dependencies"
+	// DependenciesColumn is the table column denoting the dependencies relation/edge.
+	DependenciesColumn = "task_id"
+	// PartRequirementsTable is the table that holds the part_requirements relation/edge.
+	PartRequirementsTable = "task_part_requirements"
+	// PartRequirementsInverseTable is the table name for the TaskPartRequirement entity.
+	// It exists in this package in order to avoid circular dependency with the "taskpartrequirement" package.
+	PartRequirementsInverseTable = "task_part_requirements"
+	// PartRequirementsColumn is the table column denoting the part_requirements relation/edge.
+	PartRequirementsColumn = "task_id"
 )
 
 // Columns holds all SQL columns for task fields.
@@ -77,6 +111,8 @@ var Columns = []string{
 	FieldEntityID,
 	FieldAssignedUserID,
 	FieldRequiredQualificationID,
+	FieldParentTaskID,
+	FieldCost,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -100,6 +136,8 @@ var (
 	TitleValidator func(string) error
 	// DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	DescriptionValidator func(string) error
+	// DefaultCost holds the default value on creation for the "cost" field.
+	DefaultCost float64
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -228,6 +266,16 @@ func ByRequiredQualificationID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRequiredQualificationID, opts...).ToFunc()
 }
 
+// ByParentTaskID orders the results by the parent_task_id field.
+func ByParentTaskID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldParentTaskID, opts...).ToFunc()
+}
+
+// ByCost orders the results by the cost field.
+func ByCost(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCost, opts...).ToFunc()
+}
+
 // ByRequiredQualificationField orders the results by required_qualification field.
 func ByRequiredQualificationField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -248,6 +296,55 @@ func ByCompletions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newCompletionsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByParentField orders the results by parent field.
+func ByParentField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newParentStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// BySubtasksCount orders the results by subtasks count.
+func BySubtasksCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newSubtasksStep(), opts...)
+	}
+}
+
+// BySubtasks orders the results by subtasks terms.
+func BySubtasks(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newSubtasksStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByDependenciesCount orders the results by dependencies count.
+func ByDependenciesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newDependenciesStep(), opts...)
+	}
+}
+
+// ByDependencies orders the results by dependencies terms.
+func ByDependencies(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newDependenciesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByPartRequirementsCount orders the results by part_requirements count.
+func ByPartRequirementsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newPartRequirementsStep(), opts...)
+	}
+}
+
+// ByPartRequirements orders the results by part_requirements terms.
+func ByPartRequirements(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newPartRequirementsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newRequiredQualificationStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -260,5 +357,33 @@ func newCompletionsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(CompletionsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, CompletionsTable, CompletionsColumn),
+	)
+}
+func newParentStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(Table, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, ParentTable, ParentColumn),
+	)
+}
+func newSubtasksStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(Table, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SubtasksTable, SubtasksColumn),
+	)
+}
+func newDependenciesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(DependenciesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, DependenciesTable, DependenciesColumn),
+	)
+}
+func newPartRequirementsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(PartRequirementsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, PartRequirementsTable, PartRequirementsColumn),
 	)
 }

@@ -20,6 +20,9 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/qualification"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/task"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskcompletion"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskdependency"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskpartrequirement"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskpartusage"
 )
 
 // Client is the client that holds all ent builders.
@@ -35,6 +38,12 @@ type Client struct {
 	Task *TaskClient
 	// TaskCompletion is the client for interacting with the TaskCompletion builders.
 	TaskCompletion *TaskCompletionClient
+	// TaskDependency is the client for interacting with the TaskDependency builders.
+	TaskDependency *TaskDependencyClient
+	// TaskPartRequirement is the client for interacting with the TaskPartRequirement builders.
+	TaskPartRequirement *TaskPartRequirementClient
+	// TaskPartUsage is the client for interacting with the TaskPartUsage builders.
+	TaskPartUsage *TaskPartUsageClient
 }
 
 // NewClient creates a new client configured with the given options.
@@ -50,6 +59,9 @@ func (c *Client) init() {
 	c.Qualification = NewQualificationClient(c.config)
 	c.Task = NewTaskClient(c.config)
 	c.TaskCompletion = NewTaskCompletionClient(c.config)
+	c.TaskDependency = NewTaskDependencyClient(c.config)
+	c.TaskPartRequirement = NewTaskPartRequirementClient(c.config)
+	c.TaskPartUsage = NewTaskPartUsageClient(c.config)
 }
 
 type (
@@ -140,12 +152,15 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:               ctx,
-		config:            cfg,
-		CrewQualification: NewCrewQualificationClient(cfg),
-		Qualification:     NewQualificationClient(cfg),
-		Task:              NewTaskClient(cfg),
-		TaskCompletion:    NewTaskCompletionClient(cfg),
+		ctx:                 ctx,
+		config:              cfg,
+		CrewQualification:   NewCrewQualificationClient(cfg),
+		Qualification:       NewQualificationClient(cfg),
+		Task:                NewTaskClient(cfg),
+		TaskCompletion:      NewTaskCompletionClient(cfg),
+		TaskDependency:      NewTaskDependencyClient(cfg),
+		TaskPartRequirement: NewTaskPartRequirementClient(cfg),
+		TaskPartUsage:       NewTaskPartUsageClient(cfg),
 	}, nil
 }
 
@@ -163,12 +178,15 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:               ctx,
-		config:            cfg,
-		CrewQualification: NewCrewQualificationClient(cfg),
-		Qualification:     NewQualificationClient(cfg),
-		Task:              NewTaskClient(cfg),
-		TaskCompletion:    NewTaskCompletionClient(cfg),
+		ctx:                 ctx,
+		config:              cfg,
+		CrewQualification:   NewCrewQualificationClient(cfg),
+		Qualification:       NewQualificationClient(cfg),
+		Task:                NewTaskClient(cfg),
+		TaskCompletion:      NewTaskCompletionClient(cfg),
+		TaskDependency:      NewTaskDependencyClient(cfg),
+		TaskPartRequirement: NewTaskPartRequirementClient(cfg),
+		TaskPartUsage:       NewTaskPartUsageClient(cfg),
 	}, nil
 }
 
@@ -197,19 +215,23 @@ func (c *Client) Close() error {
 // Use adds the mutation hooks to all the entity clients.
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
-	c.CrewQualification.Use(hooks...)
-	c.Qualification.Use(hooks...)
-	c.Task.Use(hooks...)
-	c.TaskCompletion.Use(hooks...)
+	for _, n := range []interface{ Use(...Hook) }{
+		c.CrewQualification, c.Qualification, c.Task, c.TaskCompletion,
+		c.TaskDependency, c.TaskPartRequirement, c.TaskPartUsage,
+	} {
+		n.Use(hooks...)
+	}
 }
 
 // Intercept adds the query interceptors to all the entity clients.
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
-	c.CrewQualification.Intercept(interceptors...)
-	c.Qualification.Intercept(interceptors...)
-	c.Task.Intercept(interceptors...)
-	c.TaskCompletion.Intercept(interceptors...)
+	for _, n := range []interface{ Intercept(...Interceptor) }{
+		c.CrewQualification, c.Qualification, c.Task, c.TaskCompletion,
+		c.TaskDependency, c.TaskPartRequirement, c.TaskPartUsage,
+	} {
+		n.Intercept(interceptors...)
+	}
 }
 
 // Mutate implements the ent.Mutator interface.
@@ -223,6 +245,12 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Task.mutate(ctx, m)
 	case *TaskCompletionMutation:
 		return c.TaskCompletion.mutate(ctx, m)
+	case *TaskDependencyMutation:
+		return c.TaskDependency.mutate(ctx, m)
+	case *TaskPartRequirementMutation:
+		return c.TaskPartRequirement.mutate(ctx, m)
+	case *TaskPartUsageMutation:
+		return c.TaskPartUsage.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
 	}
@@ -682,6 +710,70 @@ func (c *TaskClient) QueryCompletions(_m *Task) *TaskCompletionQuery {
 	return query
 }
 
+// QueryParent queries the parent edge of a Task.
+func (c *TaskClient) QueryParent(_m *Task) *TaskQuery {
+	query := (&TaskClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(task.Table, task.FieldID, id),
+			sqlgraph.To(task.Table, task.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, task.ParentTable, task.ParentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySubtasks queries the subtasks edge of a Task.
+func (c *TaskClient) QuerySubtasks(_m *Task) *TaskQuery {
+	query := (&TaskClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(task.Table, task.FieldID, id),
+			sqlgraph.To(task.Table, task.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, task.SubtasksTable, task.SubtasksColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDependencies queries the dependencies edge of a Task.
+func (c *TaskClient) QueryDependencies(_m *Task) *TaskDependencyQuery {
+	query := (&TaskDependencyClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(task.Table, task.FieldID, id),
+			sqlgraph.To(taskdependency.Table, taskdependency.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, task.DependenciesTable, task.DependenciesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPartRequirements queries the part_requirements edge of a Task.
+func (c *TaskClient) QueryPartRequirements(_m *Task) *TaskPartRequirementQuery {
+	query := (&TaskPartRequirementClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(task.Table, task.FieldID, id),
+			sqlgraph.To(taskpartrequirement.Table, taskpartrequirement.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, task.PartRequirementsTable, task.PartRequirementsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *TaskClient) Hooks() []Hook {
 	return c.hooks.Task
@@ -831,6 +923,22 @@ func (c *TaskCompletionClient) QueryTask(_m *TaskCompletion) *TaskQuery {
 	return query
 }
 
+// QueryPartsUsed queries the parts_used edge of a TaskCompletion.
+func (c *TaskCompletionClient) QueryPartsUsed(_m *TaskCompletion) *TaskPartUsageQuery {
+	query := (&TaskPartUsageClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(taskcompletion.Table, taskcompletion.FieldID, id),
+			sqlgraph.To(taskpartusage.Table, taskpartusage.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, taskcompletion.PartsUsedTable, taskcompletion.PartsUsedColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *TaskCompletionClient) Hooks() []Hook {
 	return c.hooks.TaskCompletion
@@ -856,12 +964,477 @@ func (c *TaskCompletionClient) mutate(ctx context.Context, m *TaskCompletionMuta
 	}
 }
 
+// TaskDependencyClient is a client for the TaskDependency schema.
+type TaskDependencyClient struct {
+	config
+}
+
+// NewTaskDependencyClient returns a client for the TaskDependency from the given config.
+func NewTaskDependencyClient(c config) *TaskDependencyClient {
+	return &TaskDependencyClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `taskdependency.Hooks(f(g(h())))`.
+func (c *TaskDependencyClient) Use(hooks ...Hook) {
+	c.hooks.TaskDependency = append(c.hooks.TaskDependency, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `taskdependency.Intercept(f(g(h())))`.
+func (c *TaskDependencyClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TaskDependency = append(c.inters.TaskDependency, interceptors...)
+}
+
+// Create returns a builder for creating a TaskDependency entity.
+func (c *TaskDependencyClient) Create() *TaskDependencyCreate {
+	mutation := newTaskDependencyMutation(c.config, OpCreate)
+	return &TaskDependencyCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TaskDependency entities.
+func (c *TaskDependencyClient) CreateBulk(builders ...*TaskDependencyCreate) *TaskDependencyCreateBulk {
+	return &TaskDependencyCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TaskDependencyClient) MapCreateBulk(slice any, setFunc func(*TaskDependencyCreate, int)) *TaskDependencyCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TaskDependencyCreateBulk{err: fmt.Errorf("calling to TaskDependencyClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TaskDependencyCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TaskDependencyCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TaskDependency.
+func (c *TaskDependencyClient) Update() *TaskDependencyUpdate {
+	mutation := newTaskDependencyMutation(c.config, OpUpdate)
+	return &TaskDependencyUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TaskDependencyClient) UpdateOne(_m *TaskDependency) *TaskDependencyUpdateOne {
+	mutation := newTaskDependencyMutation(c.config, OpUpdateOne, withTaskDependency(_m))
+	return &TaskDependencyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TaskDependencyClient) UpdateOneID(id uuid.UUID) *TaskDependencyUpdateOne {
+	mutation := newTaskDependencyMutation(c.config, OpUpdateOne, withTaskDependencyID(id))
+	return &TaskDependencyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TaskDependency.
+func (c *TaskDependencyClient) Delete() *TaskDependencyDelete {
+	mutation := newTaskDependencyMutation(c.config, OpDelete)
+	return &TaskDependencyDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TaskDependencyClient) DeleteOne(_m *TaskDependency) *TaskDependencyDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TaskDependencyClient) DeleteOneID(id uuid.UUID) *TaskDependencyDeleteOne {
+	builder := c.Delete().Where(taskdependency.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TaskDependencyDeleteOne{builder}
+}
+
+// Query returns a query builder for TaskDependency.
+func (c *TaskDependencyClient) Query() *TaskDependencyQuery {
+	return &TaskDependencyQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTaskDependency},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TaskDependency entity by its id.
+func (c *TaskDependencyClient) Get(ctx context.Context, id uuid.UUID) (*TaskDependency, error) {
+	return c.Query().Where(taskdependency.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TaskDependencyClient) GetX(ctx context.Context, id uuid.UUID) *TaskDependency {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryTask queries the task edge of a TaskDependency.
+func (c *TaskDependencyClient) QueryTask(_m *TaskDependency) *TaskQuery {
+	query := (&TaskClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(taskdependency.Table, taskdependency.FieldID, id),
+			sqlgraph.To(task.Table, task.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, taskdependency.TaskTable, taskdependency.TaskColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDependsOn queries the depends_on edge of a TaskDependency.
+func (c *TaskDependencyClient) QueryDependsOn(_m *TaskDependency) *TaskQuery {
+	query := (&TaskClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(taskdependency.Table, taskdependency.FieldID, id),
+			sqlgraph.To(task.Table, task.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, taskdependency.DependsOnTable, taskdependency.DependsOnColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TaskDependencyClient) Hooks() []Hook {
+	return c.hooks.TaskDependency
+}
+
+// Interceptors returns the client interceptors.
+func (c *TaskDependencyClient) Interceptors() []Interceptor {
+	return c.inters.TaskDependency
+}
+
+func (c *TaskDependencyClient) mutate(ctx context.Context, m *TaskDependencyMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TaskDependencyCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TaskDependencyUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TaskDependencyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TaskDependencyDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TaskDependency mutation op: %q", m.Op())
+	}
+}
+
+// TaskPartRequirementClient is a client for the TaskPartRequirement schema.
+type TaskPartRequirementClient struct {
+	config
+}
+
+// NewTaskPartRequirementClient returns a client for the TaskPartRequirement from the given config.
+func NewTaskPartRequirementClient(c config) *TaskPartRequirementClient {
+	return &TaskPartRequirementClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `taskpartrequirement.Hooks(f(g(h())))`.
+func (c *TaskPartRequirementClient) Use(hooks ...Hook) {
+	c.hooks.TaskPartRequirement = append(c.hooks.TaskPartRequirement, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `taskpartrequirement.Intercept(f(g(h())))`.
+func (c *TaskPartRequirementClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TaskPartRequirement = append(c.inters.TaskPartRequirement, interceptors...)
+}
+
+// Create returns a builder for creating a TaskPartRequirement entity.
+func (c *TaskPartRequirementClient) Create() *TaskPartRequirementCreate {
+	mutation := newTaskPartRequirementMutation(c.config, OpCreate)
+	return &TaskPartRequirementCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TaskPartRequirement entities.
+func (c *TaskPartRequirementClient) CreateBulk(builders ...*TaskPartRequirementCreate) *TaskPartRequirementCreateBulk {
+	return &TaskPartRequirementCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TaskPartRequirementClient) MapCreateBulk(slice any, setFunc func(*TaskPartRequirementCreate, int)) *TaskPartRequirementCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TaskPartRequirementCreateBulk{err: fmt.Errorf("calling to TaskPartRequirementClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TaskPartRequirementCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TaskPartRequirementCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TaskPartRequirement.
+func (c *TaskPartRequirementClient) Update() *TaskPartRequirementUpdate {
+	mutation := newTaskPartRequirementMutation(c.config, OpUpdate)
+	return &TaskPartRequirementUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TaskPartRequirementClient) UpdateOne(_m *TaskPartRequirement) *TaskPartRequirementUpdateOne {
+	mutation := newTaskPartRequirementMutation(c.config, OpUpdateOne, withTaskPartRequirement(_m))
+	return &TaskPartRequirementUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TaskPartRequirementClient) UpdateOneID(id uuid.UUID) *TaskPartRequirementUpdateOne {
+	mutation := newTaskPartRequirementMutation(c.config, OpUpdateOne, withTaskPartRequirementID(id))
+	return &TaskPartRequirementUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TaskPartRequirement.
+func (c *TaskPartRequirementClient) Delete() *TaskPartRequirementDelete {
+	mutation := newTaskPartRequirementMutation(c.config, OpDelete)
+	return &TaskPartRequirementDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TaskPartRequirementClient) DeleteOne(_m *TaskPartRequirement) *TaskPartRequirementDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TaskPartRequirementClient) DeleteOneID(id uuid.UUID) *TaskPartRequirementDeleteOne {
+	builder := c.Delete().Where(taskpartrequirement.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TaskPartRequirementDeleteOne{builder}
+}
+
+// Query returns a query builder for TaskPartRequirement.
+func (c *TaskPartRequirementClient) Query() *TaskPartRequirementQuery {
+	return &TaskPartRequirementQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTaskPartRequirement},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TaskPartRequirement entity by its id.
+func (c *TaskPartRequirementClient) Get(ctx context.Context, id uuid.UUID) (*TaskPartRequirement, error) {
+	return c.Query().Where(taskpartrequirement.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TaskPartRequirementClient) GetX(ctx context.Context, id uuid.UUID) *TaskPartRequirement {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryTask queries the task edge of a TaskPartRequirement.
+func (c *TaskPartRequirementClient) QueryTask(_m *TaskPartRequirement) *TaskQuery {
+	query := (&TaskClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(taskpartrequirement.Table, taskpartrequirement.FieldID, id),
+			sqlgraph.To(task.Table, task.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, taskpartrequirement.TaskTable, taskpartrequirement.TaskColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TaskPartRequirementClient) Hooks() []Hook {
+	return c.hooks.TaskPartRequirement
+}
+
+// Interceptors returns the client interceptors.
+func (c *TaskPartRequirementClient) Interceptors() []Interceptor {
+	return c.inters.TaskPartRequirement
+}
+
+func (c *TaskPartRequirementClient) mutate(ctx context.Context, m *TaskPartRequirementMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TaskPartRequirementCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TaskPartRequirementUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TaskPartRequirementUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TaskPartRequirementDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TaskPartRequirement mutation op: %q", m.Op())
+	}
+}
+
+// TaskPartUsageClient is a client for the TaskPartUsage schema.
+type TaskPartUsageClient struct {
+	config
+}
+
+// NewTaskPartUsageClient returns a client for the TaskPartUsage from the given config.
+func NewTaskPartUsageClient(c config) *TaskPartUsageClient {
+	return &TaskPartUsageClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `taskpartusage.Hooks(f(g(h())))`.
+func (c *TaskPartUsageClient) Use(hooks ...Hook) {
+	c.hooks.TaskPartUsage = append(c.hooks.TaskPartUsage, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `taskpartusage.Intercept(f(g(h())))`.
+func (c *TaskPartUsageClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TaskPartUsage = append(c.inters.TaskPartUsage, interceptors...)
+}
+
+// Create returns a builder for creating a TaskPartUsage entity.
+func (c *TaskPartUsageClient) Create() *TaskPartUsageCreate {
+	mutation := newTaskPartUsageMutation(c.config, OpCreate)
+	return &TaskPartUsageCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TaskPartUsage entities.
+func (c *TaskPartUsageClient) CreateBulk(builders ...*TaskPartUsageCreate) *TaskPartUsageCreateBulk {
+	return &TaskPartUsageCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TaskPartUsageClient) MapCreateBulk(slice any, setFunc func(*TaskPartUsageCreate, int)) *TaskPartUsageCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TaskPartUsageCreateBulk{err: fmt.Errorf("calling to TaskPartUsageClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TaskPartUsageCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TaskPartUsageCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TaskPartUsage.
+func (c *TaskPartUsageClient) Update() *TaskPartUsageUpdate {
+	mutation := newTaskPartUsageMutation(c.config, OpUpdate)
+	return &TaskPartUsageUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TaskPartUsageClient) UpdateOne(_m *TaskPartUsage) *TaskPartUsageUpdateOne {
+	mutation := newTaskPartUsageMutation(c.config, OpUpdateOne, withTaskPartUsage(_m))
+	return &TaskPartUsageUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TaskPartUsageClient) UpdateOneID(id uuid.UUID) *TaskPartUsageUpdateOne {
+	mutation := newTaskPartUsageMutation(c.config, OpUpdateOne, withTaskPartUsageID(id))
+	return &TaskPartUsageUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TaskPartUsage.
+func (c *TaskPartUsageClient) Delete() *TaskPartUsageDelete {
+	mutation := newTaskPartUsageMutation(c.config, OpDelete)
+	return &TaskPartUsageDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TaskPartUsageClient) DeleteOne(_m *TaskPartUsage) *TaskPartUsageDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TaskPartUsageClient) DeleteOneID(id uuid.UUID) *TaskPartUsageDeleteOne {
+	builder := c.Delete().Where(taskpartusage.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TaskPartUsageDeleteOne{builder}
+}
+
+// Query returns a query builder for TaskPartUsage.
+func (c *TaskPartUsageClient) Query() *TaskPartUsageQuery {
+	return &TaskPartUsageQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTaskPartUsage},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TaskPartUsage entity by its id.
+func (c *TaskPartUsageClient) Get(ctx context.Context, id uuid.UUID) (*TaskPartUsage, error) {
+	return c.Query().Where(taskpartusage.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TaskPartUsageClient) GetX(ctx context.Context, id uuid.UUID) *TaskPartUsage {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryCompletion queries the completion edge of a TaskPartUsage.
+func (c *TaskPartUsageClient) QueryCompletion(_m *TaskPartUsage) *TaskCompletionQuery {
+	query := (&TaskCompletionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(taskpartusage.Table, taskpartusage.FieldID, id),
+			sqlgraph.To(taskcompletion.Table, taskcompletion.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, taskpartusage.CompletionTable, taskpartusage.CompletionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TaskPartUsageClient) Hooks() []Hook {
+	return c.hooks.TaskPartUsage
+}
+
+// Interceptors returns the client interceptors.
+func (c *TaskPartUsageClient) Interceptors() []Interceptor {
+	return c.inters.TaskPartUsage
+}
+
+func (c *TaskPartUsageClient) mutate(ctx context.Context, m *TaskPartUsageMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TaskPartUsageCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TaskPartUsageUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TaskPartUsageUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TaskPartUsageDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TaskPartUsage mutation op: %q", m.Op())
+	}
+}
+
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		CrewQualification, Qualification, Task, TaskCompletion []ent.Hook
+		CrewQualification, Qualification, Task, TaskCompletion, TaskDependency,
+		TaskPartRequirement, TaskPartUsage []ent.Hook
 	}
 	inters struct {
-		CrewQualification, Qualification, Task, TaskCompletion []ent.Interceptor
+		CrewQualification, Qualification, Task, TaskCompletion, TaskDependency,
+		TaskPartRequirement, TaskPartUsage []ent.Interceptor
 	}
 )

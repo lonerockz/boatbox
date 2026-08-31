@@ -16,6 +16,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/qualification"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/task"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskcompletion"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskdependency"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskpartrequirement"
 )
 
 // TaskUpdate is the builder for updating Task entities.
@@ -213,6 +215,47 @@ func (_u *TaskUpdate) ClearRequiredQualificationID() *TaskUpdate {
 	return _u
 }
 
+// SetParentTaskID sets the "parent_task_id" field.
+func (_u *TaskUpdate) SetParentTaskID(v uuid.UUID) *TaskUpdate {
+	_u.mutation.SetParentTaskID(v)
+	return _u
+}
+
+// SetNillableParentTaskID sets the "parent_task_id" field if the given value is not nil.
+func (_u *TaskUpdate) SetNillableParentTaskID(v *uuid.UUID) *TaskUpdate {
+	if v != nil {
+		_u.SetParentTaskID(*v)
+	}
+	return _u
+}
+
+// ClearParentTaskID clears the value of the "parent_task_id" field.
+func (_u *TaskUpdate) ClearParentTaskID() *TaskUpdate {
+	_u.mutation.ClearParentTaskID()
+	return _u
+}
+
+// SetCost sets the "cost" field.
+func (_u *TaskUpdate) SetCost(v float64) *TaskUpdate {
+	_u.mutation.ResetCost()
+	_u.mutation.SetCost(v)
+	return _u
+}
+
+// SetNillableCost sets the "cost" field if the given value is not nil.
+func (_u *TaskUpdate) SetNillableCost(v *float64) *TaskUpdate {
+	if v != nil {
+		_u.SetCost(*v)
+	}
+	return _u
+}
+
+// AddCost adds value to the "cost" field.
+func (_u *TaskUpdate) AddCost(v float64) *TaskUpdate {
+	_u.mutation.AddCost(v)
+	return _u
+}
+
 // SetRequiredQualification sets the "required_qualification" edge to the Qualification entity.
 func (_u *TaskUpdate) SetRequiredQualification(v *Qualification) *TaskUpdate {
 	return _u.SetRequiredQualificationID(v.ID)
@@ -231,6 +274,70 @@ func (_u *TaskUpdate) AddCompletions(v ...*TaskCompletion) *TaskUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.AddCompletionIDs(ids...)
+}
+
+// SetParentID sets the "parent" edge to the Task entity by ID.
+func (_u *TaskUpdate) SetParentID(id uuid.UUID) *TaskUpdate {
+	_u.mutation.SetParentID(id)
+	return _u
+}
+
+// SetNillableParentID sets the "parent" edge to the Task entity by ID if the given value is not nil.
+func (_u *TaskUpdate) SetNillableParentID(id *uuid.UUID) *TaskUpdate {
+	if id != nil {
+		_u = _u.SetParentID(*id)
+	}
+	return _u
+}
+
+// SetParent sets the "parent" edge to the Task entity.
+func (_u *TaskUpdate) SetParent(v *Task) *TaskUpdate {
+	return _u.SetParentID(v.ID)
+}
+
+// AddSubtaskIDs adds the "subtasks" edge to the Task entity by IDs.
+func (_u *TaskUpdate) AddSubtaskIDs(ids ...uuid.UUID) *TaskUpdate {
+	_u.mutation.AddSubtaskIDs(ids...)
+	return _u
+}
+
+// AddSubtasks adds the "subtasks" edges to the Task entity.
+func (_u *TaskUpdate) AddSubtasks(v ...*Task) *TaskUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddSubtaskIDs(ids...)
+}
+
+// AddDependencyIDs adds the "dependencies" edge to the TaskDependency entity by IDs.
+func (_u *TaskUpdate) AddDependencyIDs(ids ...uuid.UUID) *TaskUpdate {
+	_u.mutation.AddDependencyIDs(ids...)
+	return _u
+}
+
+// AddDependencies adds the "dependencies" edges to the TaskDependency entity.
+func (_u *TaskUpdate) AddDependencies(v ...*TaskDependency) *TaskUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddDependencyIDs(ids...)
+}
+
+// AddPartRequirementIDs adds the "part_requirements" edge to the TaskPartRequirement entity by IDs.
+func (_u *TaskUpdate) AddPartRequirementIDs(ids ...uuid.UUID) *TaskUpdate {
+	_u.mutation.AddPartRequirementIDs(ids...)
+	return _u
+}
+
+// AddPartRequirements adds the "part_requirements" edges to the TaskPartRequirement entity.
+func (_u *TaskUpdate) AddPartRequirements(v ...*TaskPartRequirement) *TaskUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddPartRequirementIDs(ids...)
 }
 
 // Mutation returns the TaskMutation object of the builder.
@@ -263,6 +370,75 @@ func (_u *TaskUpdate) RemoveCompletions(v ...*TaskCompletion) *TaskUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveCompletionIDs(ids...)
+}
+
+// ClearParent clears the "parent" edge to the Task entity.
+func (_u *TaskUpdate) ClearParent() *TaskUpdate {
+	_u.mutation.ClearParent()
+	return _u
+}
+
+// ClearSubtasks clears all "subtasks" edges to the Task entity.
+func (_u *TaskUpdate) ClearSubtasks() *TaskUpdate {
+	_u.mutation.ClearSubtasks()
+	return _u
+}
+
+// RemoveSubtaskIDs removes the "subtasks" edge to Task entities by IDs.
+func (_u *TaskUpdate) RemoveSubtaskIDs(ids ...uuid.UUID) *TaskUpdate {
+	_u.mutation.RemoveSubtaskIDs(ids...)
+	return _u
+}
+
+// RemoveSubtasks removes "subtasks" edges to Task entities.
+func (_u *TaskUpdate) RemoveSubtasks(v ...*Task) *TaskUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveSubtaskIDs(ids...)
+}
+
+// ClearDependencies clears all "dependencies" edges to the TaskDependency entity.
+func (_u *TaskUpdate) ClearDependencies() *TaskUpdate {
+	_u.mutation.ClearDependencies()
+	return _u
+}
+
+// RemoveDependencyIDs removes the "dependencies" edge to TaskDependency entities by IDs.
+func (_u *TaskUpdate) RemoveDependencyIDs(ids ...uuid.UUID) *TaskUpdate {
+	_u.mutation.RemoveDependencyIDs(ids...)
+	return _u
+}
+
+// RemoveDependencies removes "dependencies" edges to TaskDependency entities.
+func (_u *TaskUpdate) RemoveDependencies(v ...*TaskDependency) *TaskUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveDependencyIDs(ids...)
+}
+
+// ClearPartRequirements clears all "part_requirements" edges to the TaskPartRequirement entity.
+func (_u *TaskUpdate) ClearPartRequirements() *TaskUpdate {
+	_u.mutation.ClearPartRequirements()
+	return _u
+}
+
+// RemovePartRequirementIDs removes the "part_requirements" edge to TaskPartRequirement entities by IDs.
+func (_u *TaskUpdate) RemovePartRequirementIDs(ids ...uuid.UUID) *TaskUpdate {
+	_u.mutation.RemovePartRequirementIDs(ids...)
+	return _u
+}
+
+// RemovePartRequirements removes "part_requirements" edges to TaskPartRequirement entities.
+func (_u *TaskUpdate) RemovePartRequirements(v ...*TaskPartRequirement) *TaskUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemovePartRequirementIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -383,6 +559,12 @@ func (_u *TaskUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.AssignedUserIDCleared() {
 		_spec.ClearField(task.FieldAssignedUserID, field.TypeUUID)
 	}
+	if value, ok := _u.mutation.Cost(); ok {
+		_spec.SetField(task.FieldCost, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedCost(); ok {
+		_spec.AddField(task.FieldCost, field.TypeFloat64, value)
+	}
 	if _u.mutation.RequiredQualificationCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -450,6 +632,170 @@ func (_u *TaskUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(taskcompletion.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ParentCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   task.ParentTable,
+			Columns: []string{task.ParentColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(task.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ParentIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   task.ParentTable,
+			Columns: []string{task.ParentColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(task.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.SubtasksCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   task.SubtasksTable,
+			Columns: []string{task.SubtasksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(task.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedSubtasksIDs(); len(nodes) > 0 && !_u.mutation.SubtasksCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   task.SubtasksTable,
+			Columns: []string{task.SubtasksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(task.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.SubtasksIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   task.SubtasksTable,
+			Columns: []string{task.SubtasksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(task.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.DependenciesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   task.DependenciesTable,
+			Columns: []string{task.DependenciesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taskdependency.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedDependenciesIDs(); len(nodes) > 0 && !_u.mutation.DependenciesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   task.DependenciesTable,
+			Columns: []string{task.DependenciesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taskdependency.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.DependenciesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   task.DependenciesTable,
+			Columns: []string{task.DependenciesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taskdependency.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.PartRequirementsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   task.PartRequirementsTable,
+			Columns: []string{task.PartRequirementsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taskpartrequirement.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedPartRequirementsIDs(); len(nodes) > 0 && !_u.mutation.PartRequirementsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   task.PartRequirementsTable,
+			Columns: []string{task.PartRequirementsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taskpartrequirement.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.PartRequirementsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   task.PartRequirementsTable,
+			Columns: []string{task.PartRequirementsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taskpartrequirement.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -659,6 +1005,47 @@ func (_u *TaskUpdateOne) ClearRequiredQualificationID() *TaskUpdateOne {
 	return _u
 }
 
+// SetParentTaskID sets the "parent_task_id" field.
+func (_u *TaskUpdateOne) SetParentTaskID(v uuid.UUID) *TaskUpdateOne {
+	_u.mutation.SetParentTaskID(v)
+	return _u
+}
+
+// SetNillableParentTaskID sets the "parent_task_id" field if the given value is not nil.
+func (_u *TaskUpdateOne) SetNillableParentTaskID(v *uuid.UUID) *TaskUpdateOne {
+	if v != nil {
+		_u.SetParentTaskID(*v)
+	}
+	return _u
+}
+
+// ClearParentTaskID clears the value of the "parent_task_id" field.
+func (_u *TaskUpdateOne) ClearParentTaskID() *TaskUpdateOne {
+	_u.mutation.ClearParentTaskID()
+	return _u
+}
+
+// SetCost sets the "cost" field.
+func (_u *TaskUpdateOne) SetCost(v float64) *TaskUpdateOne {
+	_u.mutation.ResetCost()
+	_u.mutation.SetCost(v)
+	return _u
+}
+
+// SetNillableCost sets the "cost" field if the given value is not nil.
+func (_u *TaskUpdateOne) SetNillableCost(v *float64) *TaskUpdateOne {
+	if v != nil {
+		_u.SetCost(*v)
+	}
+	return _u
+}
+
+// AddCost adds value to the "cost" field.
+func (_u *TaskUpdateOne) AddCost(v float64) *TaskUpdateOne {
+	_u.mutation.AddCost(v)
+	return _u
+}
+
 // SetRequiredQualification sets the "required_qualification" edge to the Qualification entity.
 func (_u *TaskUpdateOne) SetRequiredQualification(v *Qualification) *TaskUpdateOne {
 	return _u.SetRequiredQualificationID(v.ID)
@@ -677,6 +1064,70 @@ func (_u *TaskUpdateOne) AddCompletions(v ...*TaskCompletion) *TaskUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.AddCompletionIDs(ids...)
+}
+
+// SetParentID sets the "parent" edge to the Task entity by ID.
+func (_u *TaskUpdateOne) SetParentID(id uuid.UUID) *TaskUpdateOne {
+	_u.mutation.SetParentID(id)
+	return _u
+}
+
+// SetNillableParentID sets the "parent" edge to the Task entity by ID if the given value is not nil.
+func (_u *TaskUpdateOne) SetNillableParentID(id *uuid.UUID) *TaskUpdateOne {
+	if id != nil {
+		_u = _u.SetParentID(*id)
+	}
+	return _u
+}
+
+// SetParent sets the "parent" edge to the Task entity.
+func (_u *TaskUpdateOne) SetParent(v *Task) *TaskUpdateOne {
+	return _u.SetParentID(v.ID)
+}
+
+// AddSubtaskIDs adds the "subtasks" edge to the Task entity by IDs.
+func (_u *TaskUpdateOne) AddSubtaskIDs(ids ...uuid.UUID) *TaskUpdateOne {
+	_u.mutation.AddSubtaskIDs(ids...)
+	return _u
+}
+
+// AddSubtasks adds the "subtasks" edges to the Task entity.
+func (_u *TaskUpdateOne) AddSubtasks(v ...*Task) *TaskUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddSubtaskIDs(ids...)
+}
+
+// AddDependencyIDs adds the "dependencies" edge to the TaskDependency entity by IDs.
+func (_u *TaskUpdateOne) AddDependencyIDs(ids ...uuid.UUID) *TaskUpdateOne {
+	_u.mutation.AddDependencyIDs(ids...)
+	return _u
+}
+
+// AddDependencies adds the "dependencies" edges to the TaskDependency entity.
+func (_u *TaskUpdateOne) AddDependencies(v ...*TaskDependency) *TaskUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddDependencyIDs(ids...)
+}
+
+// AddPartRequirementIDs adds the "part_requirements" edge to the TaskPartRequirement entity by IDs.
+func (_u *TaskUpdateOne) AddPartRequirementIDs(ids ...uuid.UUID) *TaskUpdateOne {
+	_u.mutation.AddPartRequirementIDs(ids...)
+	return _u
+}
+
+// AddPartRequirements adds the "part_requirements" edges to the TaskPartRequirement entity.
+func (_u *TaskUpdateOne) AddPartRequirements(v ...*TaskPartRequirement) *TaskUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddPartRequirementIDs(ids...)
 }
 
 // Mutation returns the TaskMutation object of the builder.
@@ -709,6 +1160,75 @@ func (_u *TaskUpdateOne) RemoveCompletions(v ...*TaskCompletion) *TaskUpdateOne 
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveCompletionIDs(ids...)
+}
+
+// ClearParent clears the "parent" edge to the Task entity.
+func (_u *TaskUpdateOne) ClearParent() *TaskUpdateOne {
+	_u.mutation.ClearParent()
+	return _u
+}
+
+// ClearSubtasks clears all "subtasks" edges to the Task entity.
+func (_u *TaskUpdateOne) ClearSubtasks() *TaskUpdateOne {
+	_u.mutation.ClearSubtasks()
+	return _u
+}
+
+// RemoveSubtaskIDs removes the "subtasks" edge to Task entities by IDs.
+func (_u *TaskUpdateOne) RemoveSubtaskIDs(ids ...uuid.UUID) *TaskUpdateOne {
+	_u.mutation.RemoveSubtaskIDs(ids...)
+	return _u
+}
+
+// RemoveSubtasks removes "subtasks" edges to Task entities.
+func (_u *TaskUpdateOne) RemoveSubtasks(v ...*Task) *TaskUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveSubtaskIDs(ids...)
+}
+
+// ClearDependencies clears all "dependencies" edges to the TaskDependency entity.
+func (_u *TaskUpdateOne) ClearDependencies() *TaskUpdateOne {
+	_u.mutation.ClearDependencies()
+	return _u
+}
+
+// RemoveDependencyIDs removes the "dependencies" edge to TaskDependency entities by IDs.
+func (_u *TaskUpdateOne) RemoveDependencyIDs(ids ...uuid.UUID) *TaskUpdateOne {
+	_u.mutation.RemoveDependencyIDs(ids...)
+	return _u
+}
+
+// RemoveDependencies removes "dependencies" edges to TaskDependency entities.
+func (_u *TaskUpdateOne) RemoveDependencies(v ...*TaskDependency) *TaskUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveDependencyIDs(ids...)
+}
+
+// ClearPartRequirements clears all "part_requirements" edges to the TaskPartRequirement entity.
+func (_u *TaskUpdateOne) ClearPartRequirements() *TaskUpdateOne {
+	_u.mutation.ClearPartRequirements()
+	return _u
+}
+
+// RemovePartRequirementIDs removes the "part_requirements" edge to TaskPartRequirement entities by IDs.
+func (_u *TaskUpdateOne) RemovePartRequirementIDs(ids ...uuid.UUID) *TaskUpdateOne {
+	_u.mutation.RemovePartRequirementIDs(ids...)
+	return _u
+}
+
+// RemovePartRequirements removes "part_requirements" edges to TaskPartRequirement entities.
+func (_u *TaskUpdateOne) RemovePartRequirements(v ...*TaskPartRequirement) *TaskUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemovePartRequirementIDs(ids...)
 }
 
 // Where appends a list predicates to the TaskUpdate builder.
@@ -859,6 +1379,12 @@ func (_u *TaskUpdateOne) sqlSave(ctx context.Context) (_node *Task, err error) {
 	if _u.mutation.AssignedUserIDCleared() {
 		_spec.ClearField(task.FieldAssignedUserID, field.TypeUUID)
 	}
+	if value, ok := _u.mutation.Cost(); ok {
+		_spec.SetField(task.FieldCost, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedCost(); ok {
+		_spec.AddField(task.FieldCost, field.TypeFloat64, value)
+	}
 	if _u.mutation.RequiredQualificationCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -926,6 +1452,170 @@ func (_u *TaskUpdateOne) sqlSave(ctx context.Context) (_node *Task, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(taskcompletion.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ParentCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   task.ParentTable,
+			Columns: []string{task.ParentColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(task.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ParentIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   task.ParentTable,
+			Columns: []string{task.ParentColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(task.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.SubtasksCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   task.SubtasksTable,
+			Columns: []string{task.SubtasksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(task.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedSubtasksIDs(); len(nodes) > 0 && !_u.mutation.SubtasksCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   task.SubtasksTable,
+			Columns: []string{task.SubtasksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(task.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.SubtasksIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   task.SubtasksTable,
+			Columns: []string{task.SubtasksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(task.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.DependenciesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   task.DependenciesTable,
+			Columns: []string{task.DependenciesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taskdependency.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedDependenciesIDs(); len(nodes) > 0 && !_u.mutation.DependenciesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   task.DependenciesTable,
+			Columns: []string{task.DependenciesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taskdependency.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.DependenciesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   task.DependenciesTable,
+			Columns: []string{task.DependenciesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taskdependency.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.PartRequirementsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   task.PartRequirementsTable,
+			Columns: []string{task.PartRequirementsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taskpartrequirement.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedPartRequirementsIDs(); len(nodes) > 0 && !_u.mutation.PartRequirementsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   task.PartRequirementsTable,
+			Columns: []string{task.PartRequirementsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taskpartrequirement.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.PartRequirementsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   task.PartRequirementsTable,
+			Columns: []string{task.PartRequirementsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taskpartrequirement.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

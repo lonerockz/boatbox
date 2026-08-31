@@ -69,6 +69,17 @@ func (Task) Fields() []ent.Field {
 		field.UUID("required_qualification_id", uuid.UUID{}).
 			Optional().
 			Nillable(),
+
+		// Sub-tasks are a plain parent/child link. Null means top-level; there
+		// is no separate "is a subtask" concept.
+		field.UUID("parent_task_id", uuid.UUID{}).
+			Optional().
+			Nillable(),
+
+		// Absorbed from upstream's maintenance_entry, the one field it had that
+		// we lacked.
+		field.Float("cost").
+			Default(0),
 	}
 }
 
@@ -82,6 +93,20 @@ func (Task) Edges() []ent.Edge {
 			Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
 		edge.To("completions", TaskCompletion.Type).
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+
+		// Deleting a parent promotes its children to top-level rather than
+		// destroying them — losing real work because a grouping was tidied up
+		// would be worse than an orphan.
+		edge.To("subtasks", Task.Type).
+			From("parent").
+			Field("parent_task_id").
+			Unique().
+			Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+
+		edge.To("dependencies", TaskDependency.Type).
+			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("part_requirements", TaskPartRequirement.Type).
+			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 	}
 }
 
@@ -92,5 +117,7 @@ func (Task) Indexes() []ent.Index {
 		index.Fields("group_id", "status", "due_date"),
 		// "what am I on the hook for"
 		index.Fields("group_id", "assigned_user_id"),
+		// Listing a parent's children.
+		index.Fields("group_id", "parent_task_id"),
 	}
 }

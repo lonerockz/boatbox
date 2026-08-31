@@ -57,6 +57,42 @@ func (f TaskCompletionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TaskCompletionMutation", m)
 }
 
+// The TaskDependencyFunc type is an adapter to allow the use of ordinary
+// function as TaskDependency mutator.
+type TaskDependencyFunc func(context.Context, *ent.TaskDependencyMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f TaskDependencyFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.TaskDependencyMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TaskDependencyMutation", m)
+}
+
+// The TaskPartRequirementFunc type is an adapter to allow the use of ordinary
+// function as TaskPartRequirement mutator.
+type TaskPartRequirementFunc func(context.Context, *ent.TaskPartRequirementMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f TaskPartRequirementFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.TaskPartRequirementMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TaskPartRequirementMutation", m)
+}
+
+// The TaskPartUsageFunc type is an adapter to allow the use of ordinary
+// function as TaskPartUsage mutator.
+type TaskPartUsageFunc func(context.Context, *ent.TaskPartUsageMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f TaskPartUsageFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.TaskPartUsageMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TaskPartUsageMutation", m)
+}
+
 // Condition is a hook condition function.
 type Condition func(context.Context, ent.Mutation) bool
 

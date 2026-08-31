@@ -17,6 +17,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/qualification"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/task"
 	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskcompletion"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskdependency"
+	"github.com/sysadminsmedia/homebox/backend/internal/boat/ent/taskpartrequirement"
 )
 
 // TaskQuery is the builder for querying Task entities.
@@ -28,6 +30,10 @@ type TaskQuery struct {
 	predicates                []predicate.Task
 	withRequiredQualification *QualificationQuery
 	withCompletions           *TaskCompletionQuery
+	withParent                *TaskQuery
+	withSubtasks              *TaskQuery
+	withDependencies          *TaskDependencyQuery
+	withPartRequirements      *TaskPartRequirementQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -101,6 +107,94 @@ func (_q *TaskQuery) QueryCompletions() *TaskCompletionQuery {
 			sqlgraph.From(task.Table, task.FieldID, selector),
 			sqlgraph.To(taskcompletion.Table, taskcompletion.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, task.CompletionsTable, task.CompletionsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryParent chains the current query on the "parent" edge.
+func (_q *TaskQuery) QueryParent() *TaskQuery {
+	query := (&TaskClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(task.Table, task.FieldID, selector),
+			sqlgraph.To(task.Table, task.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, task.ParentTable, task.ParentColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QuerySubtasks chains the current query on the "subtasks" edge.
+func (_q *TaskQuery) QuerySubtasks() *TaskQuery {
+	query := (&TaskClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(task.Table, task.FieldID, selector),
+			sqlgraph.To(task.Table, task.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, task.SubtasksTable, task.SubtasksColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryDependencies chains the current query on the "dependencies" edge.
+func (_q *TaskQuery) QueryDependencies() *TaskDependencyQuery {
+	query := (&TaskDependencyClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(task.Table, task.FieldID, selector),
+			sqlgraph.To(taskdependency.Table, taskdependency.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, task.DependenciesTable, task.DependenciesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryPartRequirements chains the current query on the "part_requirements" edge.
+func (_q *TaskQuery) QueryPartRequirements() *TaskPartRequirementQuery {
+	query := (&TaskPartRequirementClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(task.Table, task.FieldID, selector),
+			sqlgraph.To(taskpartrequirement.Table, taskpartrequirement.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, task.PartRequirementsTable, task.PartRequirementsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -302,6 +396,10 @@ func (_q *TaskQuery) Clone() *TaskQuery {
 		predicates:                append([]predicate.Task{}, _q.predicates...),
 		withRequiredQualification: _q.withRequiredQualification.Clone(),
 		withCompletions:           _q.withCompletions.Clone(),
+		withParent:                _q.withParent.Clone(),
+		withSubtasks:              _q.withSubtasks.Clone(),
+		withDependencies:          _q.withDependencies.Clone(),
+		withPartRequirements:      _q.withPartRequirements.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -327,6 +425,50 @@ func (_q *TaskQuery) WithCompletions(opts ...func(*TaskCompletionQuery)) *TaskQu
 		opt(query)
 	}
 	_q.withCompletions = query
+	return _q
+}
+
+// WithParent tells the query-builder to eager-load the nodes that are connected to
+// the "parent" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *TaskQuery) WithParent(opts ...func(*TaskQuery)) *TaskQuery {
+	query := (&TaskClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withParent = query
+	return _q
+}
+
+// WithSubtasks tells the query-builder to eager-load the nodes that are connected to
+// the "subtasks" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *TaskQuery) WithSubtasks(opts ...func(*TaskQuery)) *TaskQuery {
+	query := (&TaskClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withSubtasks = query
+	return _q
+}
+
+// WithDependencies tells the query-builder to eager-load the nodes that are connected to
+// the "dependencies" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *TaskQuery) WithDependencies(opts ...func(*TaskDependencyQuery)) *TaskQuery {
+	query := (&TaskDependencyClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withDependencies = query
+	return _q
+}
+
+// WithPartRequirements tells the query-builder to eager-load the nodes that are connected to
+// the "part_requirements" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *TaskQuery) WithPartRequirements(opts ...func(*TaskPartRequirementQuery)) *TaskQuery {
+	query := (&TaskPartRequirementClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withPartRequirements = query
 	return _q
 }
 
@@ -408,9 +550,13 @@ func (_q *TaskQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Task, e
 	var (
 		nodes       = []*Task{}
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
+		loadedTypes = [6]bool{
 			_q.withRequiredQualification != nil,
 			_q.withCompletions != nil,
+			_q.withParent != nil,
+			_q.withSubtasks != nil,
+			_q.withDependencies != nil,
+			_q.withPartRequirements != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -441,6 +587,33 @@ func (_q *TaskQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Task, e
 		if err := _q.loadCompletions(ctx, query, nodes,
 			func(n *Task) { n.Edges.Completions = []*TaskCompletion{} },
 			func(n *Task, e *TaskCompletion) { n.Edges.Completions = append(n.Edges.Completions, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withParent; query != nil {
+		if err := _q.loadParent(ctx, query, nodes, nil,
+			func(n *Task, e *Task) { n.Edges.Parent = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withSubtasks; query != nil {
+		if err := _q.loadSubtasks(ctx, query, nodes,
+			func(n *Task) { n.Edges.Subtasks = []*Task{} },
+			func(n *Task, e *Task) { n.Edges.Subtasks = append(n.Edges.Subtasks, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withDependencies; query != nil {
+		if err := _q.loadDependencies(ctx, query, nodes,
+			func(n *Task) { n.Edges.Dependencies = []*TaskDependency{} },
+			func(n *Task, e *TaskDependency) { n.Edges.Dependencies = append(n.Edges.Dependencies, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withPartRequirements; query != nil {
+		if err := _q.loadPartRequirements(ctx, query, nodes,
+			func(n *Task) { n.Edges.PartRequirements = []*TaskPartRequirement{} },
+			func(n *Task, e *TaskPartRequirement) { n.Edges.PartRequirements = append(n.Edges.PartRequirements, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -509,6 +682,131 @@ func (_q *TaskQuery) loadCompletions(ctx context.Context, query *TaskCompletionQ
 	}
 	return nil
 }
+func (_q *TaskQuery) loadParent(ctx context.Context, query *TaskQuery, nodes []*Task, init func(*Task), assign func(*Task, *Task)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Task)
+	for i := range nodes {
+		if nodes[i].ParentTaskID == nil {
+			continue
+		}
+		fk := *nodes[i].ParentTaskID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(task.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "parent_task_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *TaskQuery) loadSubtasks(ctx context.Context, query *TaskQuery, nodes []*Task, init func(*Task), assign func(*Task, *Task)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Task)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(task.FieldParentTaskID)
+	}
+	query.Where(predicate.Task(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(task.SubtasksColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.ParentTaskID
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "parent_task_id" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "parent_task_id" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *TaskQuery) loadDependencies(ctx context.Context, query *TaskDependencyQuery, nodes []*Task, init func(*Task), assign func(*Task, *TaskDependency)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Task)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(taskdependency.FieldTaskID)
+	}
+	query.Where(predicate.TaskDependency(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(task.DependenciesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.TaskID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "task_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *TaskQuery) loadPartRequirements(ctx context.Context, query *TaskPartRequirementQuery, nodes []*Task, init func(*Task), assign func(*Task, *TaskPartRequirement)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Task)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(taskpartrequirement.FieldTaskID)
+	}
+	query.Where(predicate.TaskPartRequirement(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(task.PartRequirementsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.TaskID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "task_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
 
 func (_q *TaskQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -537,6 +835,9 @@ func (_q *TaskQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withRequiredQualification != nil {
 			_spec.Node.AddColumnOnce(task.FieldRequiredQualificationID)
+		}
+		if _q.withParent != nil {
+			_spec.Node.AddColumnOnce(task.FieldParentTaskID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
