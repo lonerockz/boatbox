@@ -1082,6 +1082,48 @@ definitions:
       search_engine_name:
         type: string
     type: object
+  repo.CrewQualificationGrant:
+    properties:
+      expiresAt:
+        type: string
+      grantedAt:
+        type: string
+      notes:
+        maxLength: 1000
+        type: string
+      qualificationId:
+        type: string
+      userId:
+        type: string
+    required:
+    - qualificationId
+    - userId
+    type: object
+  repo.CrewQualificationOut:
+    properties:
+      expired:
+        description: |-
+          Expired is computed at read time rather than stored — a stored flag would
+          be wrong the moment the clock passed it with nobody looking.
+        type: boolean
+      expiresAt:
+        type: string
+      grantedAt:
+        type: string
+      id:
+        type: string
+      notes:
+        type: string
+      qualificationId:
+        type: string
+      qualificationName:
+        description: |-
+          QualificationName is denormalised for display so the UI does not have to
+          join a separate lookup for every row.
+        type: string
+      userId:
+        type: string
+    type: object
   repo.DuplicateOptions:
     properties:
       copyAttachments:
@@ -2585,6 +2627,67 @@ paths:
       summary: Get Item by Asset ID
       tags:
       - Items
+  /v1/boat/crew-qualifications:
+    get:
+      description: Who is signed off on what, with expiry. Pass userId to filter.
+      parameters:
+      - description: Filter to one crew member
+        in: query
+        name: userId
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/repo.CrewQualificationOut'
+            type: array
+      security:
+      - Bearer: []
+      summary: Get All Crew Sign-offs
+      tags:
+      - Boat
+    post:
+      description: Grants a qualification, or renews it if already held.
+      parameters:
+      - description: Sign-off Data
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.CrewQualificationGrant'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.CrewQualificationOut'
+      security:
+      - Bearer: []
+      summary: Sign Off a Crew Member
+      tags:
+      - Boat
+  /v1/boat/crew-qualifications/{id}:
+    delete:
+      parameters:
+      - description: Crew Qualification ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Revoke a Crew Sign-off
+      tags:
+      - Boat
   /v1/boat/qualifications:
     get:
       description: Capabilities crew can be signed off on, e.g. "Diesel Engine".

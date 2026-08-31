@@ -124,6 +124,67 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.PaginationResult-repo_EntitySummary"
+  /v1/boat/crew-qualifications:
+    get:
+      security:
+        - Bearer: []
+      description: Who is signed off on what, with expiry. Pass userId to filter.
+      tags:
+        - Boat
+      summary: Get All Crew Sign-offs
+      parameters:
+        - description: Filter to one crew member
+          name: userId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/repo.CrewQualificationOut"
+    post:
+      security:
+        - Bearer: []
+      description: Grants a qualification, or renews it if already held.
+      tags:
+        - Boat
+      summary: Sign Off a Crew Member
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.CrewQualificationGrant"
+        description: Sign-off Data
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.CrewQualificationOut"
+  "/v1/boat/crew-qualifications/{id}":
+    delete:
+      security:
+        - Bearer: []
+      tags:
+        - Boat
+      summary: Revoke a Crew Sign-off
+      parameters:
+        - description: Crew Qualification ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
   /v1/boat/qualifications:
     get:
       security:
@@ -3380,6 +3441,52 @@ components:
           description: Extras
           type: string
         search_engine_name:
+          type: string
+    repo.CrewQualificationGrant:
+      type: object
+      required:
+        - qualificationId
+        - userId
+      properties:
+        expiresAt:
+          type: string
+        grantedAt:
+          type: string
+        notes:
+          type: string
+          maxLength: 1000
+        qualificationId:
+          type: string
+        userId:
+          type: string
+    repo.CrewQualificationOut:
+      type: object
+      properties:
+        expired:
+          description: >-
+            Expired is computed at read time rather than stored — a stored flag
+            would
+
+            be wrong the moment the clock passed it with nobody looking.
+          type: boolean
+        expiresAt:
+          type: string
+        grantedAt:
+          type: string
+        id:
+          type: string
+        notes:
+          type: string
+        qualificationId:
+          type: string
+        qualificationName:
+          description: >-
+            QualificationName is denormalised for display so the UI does not
+            have to
+
+            join a separate lookup for every row.
+          type: string
+        userId:
           type: string
     repo.DuplicateOptions:
       type: object

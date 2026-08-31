@@ -242,6 +242,8 @@
   import { useEntityTypeStore } from "~~/stores/entityTypes";
 
   import MdiHome from "~icons/mdi/home";
+  import MdiClipboardCheck from "~icons/mdi/clipboard-check-outline"; // boatbox
+  import MdiAccountHardHat from "~icons/mdi/account-hard-hat"; // boatbox
   import MdiFileTree from "~icons/mdi/file-tree";
   import MdiTagMultiple from "~icons/mdi/tag-multiple";
   import MdiMagnify from "~icons/mdi/magnify";
@@ -404,6 +406,22 @@
       id: 0,
       name: computed(() => t("menu.home")),
       to: "/home",
+    },
+    // boatbox: crew and task management, placed above inventory because the
+    // work list is what crew open the app for.
+    {
+      icon: MdiClipboardCheck,
+      id: 100,
+      active: computed(() => route.path.startsWith("/boat/task")),
+      name: computed(() => t("boat.tasks.title")),
+      to: "/boat/tasks",
+    },
+    {
+      icon: MdiAccountHardHat,
+      id: 101,
+      active: computed(() => route.path === "/boat/crew"),
+      name: computed(() => t("boat.crew.title")),
+      to: "/boat/crew",
     },
     {
       icon: MdiFileTree,

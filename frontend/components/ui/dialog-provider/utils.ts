@@ -39,6 +39,11 @@ export enum DialogID {
   CreateEntityType = "create-entity-type",
   UpdateEntityType = "update-entity-type",
   WipeInventory = "wipe-inventory",
+  // boatbox: crew and task management
+  BoatTaskForm = "boat-task-form",
+  BoatTaskComplete = "boat-task-complete",
+  BoatQualificationCreate = "boat-qualification-create",
+  BoatCrewSignOff = "boat-crew-sign-off",
 }
 
 /**

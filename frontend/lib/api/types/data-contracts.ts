@@ -734,6 +734,34 @@ export interface BarcodeProduct {
   search_engine_name: string;
 }
 
+export interface CrewQualificationGrant {
+  expiresAt: Date | string;
+  grantedAt: string;
+  /** @maxLength 1000 */
+  notes: string;
+  qualificationId: string;
+  userId: string;
+}
+
+export interface CrewQualificationOut {
+  /**
+   * Expired is computed at read time rather than stored — a stored flag would
+   * be wrong the moment the clock passed it with nobody looking.
+   */
+  expired: boolean;
+  expiresAt: Date | string;
+  grantedAt: string;
+  id: string;
+  notes: string;
+  qualificationId: string;
+  /**
+   * QualificationName is denormalised for display so the UI does not have to
+   * join a separate lookup for every row.
+   */
+  qualificationName: string;
+  userId: string;
+}
+
 export interface DuplicateOptions {
   copyAttachments: boolean;
   copyCustomFields: boolean;

@@ -211,6 +211,106 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/boat/crew-qualifications": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Who is signed off on what, with expiry. Pass userId to filter.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Boat"
+                ],
+                "summary": "Get All Crew Sign-offs",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter to one crew member",
+                        "name": "userId",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/repo.CrewQualificationOut"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Grants a qualification, or renews it if already held.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Boat"
+                ],
+                "summary": "Sign Off a Crew Member",
+                "parameters": [
+                    {
+                        "description": "Sign-off Data",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.CrewQualificationGrant"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.CrewQualificationOut"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/boat/crew-qualifications/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Boat"
+                ],
+                "summary": "Revoke a Crew Sign-off",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Crew Qualification ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/v1/boat/qualifications": {
             "get": {
                 "security": [
@@ -5131,6 +5231,62 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "search_engine_name": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.CrewQualificationGrant": {
+            "type": "object",
+            "required": [
+                "qualificationId",
+                "userId"
+            ],
+            "properties": {
+                "expiresAt": {
+                    "type": "string"
+                },
+                "grantedAt": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string",
+                    "maxLength": 1000
+                },
+                "qualificationId": {
+                    "type": "string"
+                },
+                "userId": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.CrewQualificationOut": {
+            "type": "object",
+            "properties": {
+                "expired": {
+                    "description": "Expired is computed at read time rather than stored — a stored flag would\nbe wrong the moment the clock passed it with nobody looking.",
+                    "type": "boolean"
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "grantedAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "qualificationId": {
+                    "type": "string"
+                },
+                "qualificationName": {
+                    "description": "QualificationName is denormalised for display so the UI does not have to\njoin a separate lookup for every row.",
+                    "type": "string"
+                },
+                "userId": {
                     "type": "string"
                 }
             }
